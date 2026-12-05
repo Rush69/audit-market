@@ -11,6 +11,17 @@ export const RPC_URL = "https://devnet.rpc.orbitflare.com?api_key=ORBIT-YZEFQD-3
  * startup, the app keeps using it until the page is reloaded.
  */
 export const RPC_FALLBACK_URL = "https://devnet.rpcpool.com";
+/**
+ * L12b: second fallback (Helius devnet, key from the hackathon sponsor
+ * bounty — free Developer plan, claimed 2026-12-05). Tried only if BOTH
+ * OrbitFlare and rpcpool fail the startup probe. Same exposure as the
+ * OrbitFlare key above: this key is public in the repo by design
+ * (devnet demo only, no funds behind it). Replace
+ * PASTE_HELIUS_KEY_HERE with the real key — the app never reads it
+ * from anywhere else.
+ */
+export const RPC_HELIUS_URL =
+  "https://devnet.helius-rpc.com/?api-key=PASTE_HELIUS_KEY_HERE";
 export const CLUSTER = "devnet" as const;
 export const PROGRAM_ID = new PublicKey("CcWqqUbEEiVEjFivCseF8jJHsYeZYP3AnDQsBjXdfTYs");
 

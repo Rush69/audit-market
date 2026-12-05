@@ -20,7 +20,7 @@ import { UnconfirmedProvider } from "./lib/unconfirmed";
 import { useMarkets } from "./lib/useMarkets";
 import { usePriceHistory } from "./lib/usePriceHistory";
 import { describeError } from "./lib/errors";
-import { PROGRAM_ID, RPC_URL, RPC_FALLBACK_URL, SOL_USD_FEED, assetForMarket } from "./lib/constants";
+import { PROGRAM_ID, RPC_URL, RPC_FALLBACK_URL, RPC_HELIUS_URL, SOL_USD_FEED, assetForMarket } from "./lib/constants";
 import { isEnded, marketExplorerUrl, statusOf, type MarketAccount } from "./lib/solana";
 
 /**
@@ -266,26 +266,38 @@ function WalletProviders() {
   const [endpoint, setEndpoint] = useState(RPC_URL);
   useEffect(() => {
     let cancelled = false;
-    const ctrl = new AbortController();
-    const timer = window.setTimeout(() => ctrl.abort(), 5000);
-    fetch(RPC_URL, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "getHealth" }),
-      signal: ctrl.signal,
-    })
-      .then(async (r) => {
-        if (!r.ok) throw new Error(`HTTP ${r.status}`);
+    const probe = async (url: string): Promise<boolean> => {
+      const ctrl = new AbortController();
+      const timer = window.setTimeout(() => ctrl.abort(), 5000);
+      try {
+        const r = await fetch(url, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "getHealth" }),
+          signal: ctrl.signal,
+        });
+        if (!r.ok) return false;
         const j = await r.json();
-        if (j.error) throw new Error("RPC error");
-      })
-      .catch(() => {
+        return !j.error;
+      } catch {
+        return false;
+      } finally {
+        window.clearTimeout(timer);
+      }
+    };
+    // Try endpoints in order: primary, fallback, Helius. The first
+    // one that answers getHealth wins; the session runs on it.
+    (async () => {
+      if (await probe(RPC_URL)) return;
+      if (cancelled) return;
+      if (await probe(RPC_FALLBACK_URL)) {
         if (!cancelled) setEndpoint(RPC_FALLBACK_URL);
-      })
-      .finally(() => window.clearTimeout(timer));
+        return;
+      }
+      if (!cancelled) setEndpoint(RPC_HELIUS_URL);
+    })();
     return () => {
       cancelled = true;
-      ctrl.abort();
     };
   }, []);
 
