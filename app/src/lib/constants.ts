@@ -21,7 +21,7 @@ export const RPC_FALLBACK_URL = "https://devnet.rpcpool.com";
  * from anywhere else.
  */
 export const RPC_HELIUS_URL =
-  "https://devnet.helius-rpc.com/?api-key=PASTE_HELIUS_KEY_HERE";
+  "https://devnet.helius-rpc.com/?api-key=29768d65-9c52-44aa-aaaf-eb526a9ad0f8";
 export const CLUSTER = "devnet" as const;
 export const PROGRAM_ID = new PublicKey("CcWqqUbEEiVEjFivCseF8jJHsYeZYP3AnDQsBjXdfTYs");
 
