@@ -1,0 +1,3519 @@
+{
+  "address": "CcWqqUbEEiVEjFivCseF8jJHsYeZYP3AnDQsBjXdfTYs",
+  "metadata": {
+    "name": "audit_market",
+    "version": "0.1.0",
+    "spec": "0.1.0",
+    "description": "Created with Anchor"
+  },
+  "instructions": [
+    {
+      "name": "accept_authority",
+      "discriminator": [
+        107,
+        86,
+        198,
+        91,
+        33,
+        12,
+        107,
+        160
+      ],
+      "accounts": [
+        {
+          "name": "new_authority",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "market",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  109,
+                  97,
+                  114,
+                  107,
+                  101,
+                  116
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "market.authority",
+                "account": "Market"
+              },
+              {
+                "kind": "arg",
+                "path": "market_id"
+              }
+            ]
+          }
+        },
+        {
+          "name": "authority_record",
+          "docs": [
+            "The authority record for this market, created on the first",
+            "accepted rotation and updated on later ones. `init_if_needed`",
+            "because markets created before rotation have no record yet.",
+            "",
+            "M11 — WHY A SEPARATE ACCOUNT: `Market.authority` is part of",
+            "the Market PDA seeds, so mutating it would make every later",
+            "instruction fail its PDA check and brick the market. The",
+            "record holds the effective authority instead; `Market.authority`",
+            "is never written after creation."
+          ],
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  97,
+                  117,
+                  116,
+                  104,
+                  111,
+                  114,
+                  105,
+                  116,
+                  121,
+                  95,
+                  114,
+                  101,
+                  99,
+                  111,
+                  114,
+                  100
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "market"
+              }
+            ]
+          }
+        },
+        {
+          "name": "proposal",
+          "docs": [
+            "The pending rotation. Closed to the accepting authority on",
+            "success — the proposal is single-use: once accepted there is",
+            "nothing left to accept or cancel."
+          ],
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  97,
+                  117,
+                  116,
+                  104,
+                  111,
+                  114,
+                  105,
+                  116,
+                  121,
+                  95,
+                  112,
+                  114,
+                  111,
+                  112,
+                  111,
+                  115,
+                  97,
+                  108
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "market"
+              }
+            ]
+          }
+        },
+        {
+          "name": "system_program",
+          "address": "11111111111111111111111111111111"
+        },
+        {
+          "name": "audit_log",
+          "docs": [
+            "[\"audit_log\", market] account; pages >= 1 use [\"audit_log_page\",",
+            "market, index]). Validated in the handler against `page_index`."
+          ],
+          "writable": true
+        }
+      ],
+      "args": [
+        {
+          "name": "market_id",
+          "type": "u64"
+        },
+        {
+          "name": "page_index",
+          "type": "u16"
+        }
+      ]
+    },
+    {
+      "name": "buy",
+      "discriminator": [
+        102,
+        6,
+        61,
+        18,
+        1,
+        218,
+        235,
+        234
+      ],
+      "accounts": [
+        {
+          "name": "buyer",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "market",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  109,
+                  97,
+                  114,
+                  107,
+                  101,
+                  116
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "market.authority",
+                "account": "Market"
+              },
+              {
+                "kind": "arg",
+                "path": "market_id"
+              }
+            ]
+          }
+        },
+        {
+          "name": "position",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  112,
+                  111,
+                  115,
+                  105,
+                  116,
+                  105,
+                  111,
+                  110
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "market"
+              },
+              {
+                "kind": "account",
+                "path": "buyer"
+              }
+            ]
+          }
+        },
+        {
+          "name": "audit_log",
+          "docs": [
+            "[\"audit_log\", market] account; pages >= 1 use [\"audit_log_page\",",
+            "market, index]). Validated in the handler against `page_index`."
+          ],
+          "writable": true
+        },
+        {
+          "name": "system_program",
+          "address": "11111111111111111111111111111111"
+        }
+      ],
+      "args": [
+        {
+          "name": "market_id",
+          "type": "u64"
+        },
+        {
+          "name": "side",
+          "type": {
+            "defined": {
+              "name": "Side"
+            }
+          }
+        },
+        {
+          "name": "amount",
+          "type": "u64"
+        },
+        {
+          "name": "page_index",
+          "type": "u16"
+        }
+      ]
+    },
+    {
+      "name": "cancel_proposal",
+      "discriminator": [
+        106,
+        74,
+        128,
+        146,
+        19,
+        65,
+        39,
+        23
+      ],
+      "accounts": [
+        {
+          "name": "authority",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "market",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  109,
+                  97,
+                  114,
+                  107,
+                  101,
+                  116
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "market.authority",
+                "account": "Market"
+              },
+              {
+                "kind": "arg",
+                "path": "market_id"
+              }
+            ]
+          }
+        },
+        {
+          "name": "authority_record",
+          "docs": [
+            "constraint; the handler reads it manually (see",
+            "`guards::effective_authority`) and treats missing/short/",
+            "zeroed data as \"no record\", so no type-level check is",
+            "needed — only this program can write a genuine record.",
+            "M11: the effective-authority record PDA. REQUIRED even when",
+            "no record exists yet — an `Option` would let a caller bypass",
+            "the gate by omitting the account and falling back to",
+            "`Market.authority`."
+          ],
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  97,
+                  117,
+                  116,
+                  104,
+                  111,
+                  114,
+                  105,
+                  116,
+                  121,
+                  95,
+                  114,
+                  101,
+                  99,
+                  111,
+                  114,
+                  100
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "market"
+              }
+            ]
+          }
+        },
+        {
+          "name": "proposal",
+          "docs": [
+            "The pending rotation. Closed to the current authority on",
+            "success — withdrawing a proposal refunds its rent to the",
+            "authority that cancels it."
+          ],
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  97,
+                  117,
+                  116,
+                  104,
+                  111,
+                  114,
+                  105,
+                  116,
+                  121,
+                  95,
+                  112,
+                  114,
+                  111,
+                  112,
+                  111,
+                  115,
+                  97,
+                  108
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "market"
+              }
+            ]
+          }
+        }
+      ],
+      "args": [
+        {
+          "name": "market_id",
+          "type": "u64"
+        }
+      ]
+    },
+    {
+      "name": "claim",
+      "discriminator": [
+        62,
+        198,
+        214,
+        193,
+        213,
+        159,
+        108,
+        210
+      ],
+      "accounts": [
+        {
+          "name": "claimer",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "market",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  109,
+                  97,
+                  114,
+                  107,
+                  101,
+                  116
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "market.authority",
+                "account": "Market"
+              },
+              {
+                "kind": "arg",
+                "path": "market_id"
+              }
+            ]
+          }
+        },
+        {
+          "name": "position",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  112,
+                  111,
+                  115,
+                  105,
+                  116,
+                  105,
+                  111,
+                  110
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "market"
+              },
+              {
+                "kind": "account",
+                "path": "claimer"
+              }
+            ]
+          }
+        },
+        {
+          "name": "audit_log",
+          "docs": [
+            "[\"audit_log\", market] account; pages >= 1 use [\"audit_log_page\",",
+            "market, index]). Validated in the handler against `page_index`.",
+            "A final claim may also append its dust entry to the NEXT page",
+            "(M2): pass that page as one extra remaining account, after the",
+            "page-sequence predecessor, and it is used only when the current",
+            "page fills exactly with the claim entry."
+          ],
+          "writable": true
+        }
+      ],
+      "args": [
+        {
+          "name": "market_id",
+          "type": "u64"
+        },
+        {
+          "name": "page_index",
+          "type": "u16"
+        }
+      ]
+    },
+    {
+      "name": "close_position",
+      "discriminator": [
+        123,
+        134,
+        81,
+        0,
+        49,
+        68,
+        98,
+        98
+      ],
+      "accounts": [
+        {
+          "name": "owner",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "market",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  109,
+                  97,
+                  114,
+                  107,
+                  101,
+                  116
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "market.authority",
+                "account": "Market"
+              },
+              {
+                "kind": "arg",
+                "path": "market_id"
+              }
+            ]
+          }
+        },
+        {
+          "name": "position",
+          "docs": [
+            "The owner's position. Closed to the owner on success — the",
+            "rent-exempt balance comes back with it, and closing is the",
+            "guard against closing twice (the account no longer exists)."
+          ],
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  112,
+                  111,
+                  115,
+                  105,
+                  116,
+                  105,
+                  111,
+                  110
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "market"
+              },
+              {
+                "kind": "account",
+                "path": "owner"
+              }
+            ]
+          }
+        },
+        {
+          "name": "audit_log",
+          "docs": [
+            "[\"audit_log\", market] account; pages >= 1 use [\"audit_log_page\",",
+            "market, index]). Validated in the handler against `page_index`."
+          ],
+          "writable": true
+        }
+      ],
+      "args": [
+        {
+          "name": "market_id",
+          "type": "u64"
+        },
+        {
+          "name": "page_index",
+          "type": "u16"
+        }
+      ]
+    },
+    {
+      "name": "collect_fees",
+      "discriminator": [
+        164,
+        152,
+        207,
+        99,
+        30,
+        186,
+        19,
+        182
+      ],
+      "accounts": [
+        {
+          "name": "authority",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "market",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  109,
+                  97,
+                  114,
+                  107,
+                  101,
+                  116
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "market.authority",
+                "account": "Market"
+              },
+              {
+                "kind": "arg",
+                "path": "market_id"
+              }
+            ]
+          }
+        },
+        {
+          "name": "authority_record",
+          "docs": [
+            "constraint; the handler reads it manually (see",
+            "`guards::effective_authority`) and treats missing/short/",
+            "zeroed data as \"no record\", so no type-level check is",
+            "needed — only this program can write a genuine record.",
+            "M11: the effective-authority record PDA. REQUIRED even when",
+            "no record exists yet — an `Option` would let a caller bypass",
+            "a transfer by omitting the account and falling back to",
+            "`Market.authority`. Read manually in the handler (see",
+            "`guards::effective_authority`): no data means \"no record\",",
+            "and `Market.authority` gates. The `has_one` check used to",
+            "live on the market account; it cannot express \"record",
+            "overrides market\", so the check moved into the handler",
+            "(`require_effective_authority`)."
+          ],
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  97,
+                  117,
+                  116,
+                  104,
+                  111,
+                  114,
+                  105,
+                  116,
+                  121,
+                  95,
+                  114,
+                  101,
+                  99,
+                  111,
+                  114,
+                  100
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "market"
+              }
+            ]
+          }
+        },
+        {
+          "name": "audit_log",
+          "docs": [
+            "[\"audit_log\", market] account; pages >= 1 use [\"audit_log_page\",",
+            "market, index]). Validated in the handler against `page_index`."
+          ],
+          "writable": true
+        }
+      ],
+      "args": [
+        {
+          "name": "market_id",
+          "type": "u64"
+        },
+        {
+          "name": "page_index",
+          "type": "u16"
+        }
+      ]
+    },
+    {
+      "name": "create_audit_log_page",
+      "discriminator": [
+        224,
+        222,
+        231,
+        15,
+        190,
+        128,
+        15,
+        98
+      ],
+      "accounts": [
+        {
+          "name": "payer",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "market",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  109,
+                  97,
+                  114,
+                  107,
+                  101,
+                  116
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "market.authority",
+                "account": "Market"
+              },
+              {
+                "kind": "arg",
+                "path": "market_id"
+              }
+            ]
+          }
+        },
+        {
+          "name": "prev_page",
+          "docs": [
+            "it must be the correct PDA for that index and it must be full."
+          ]
+        },
+        {
+          "name": "new_page",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  97,
+                  117,
+                  100,
+                  105,
+                  116,
+                  95,
+                  108,
+                  111,
+                  103,
+                  95,
+                  112,
+                  97,
+                  103,
+                  101
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "market"
+              },
+              {
+                "kind": "arg",
+                "path": "page_index"
+              }
+            ]
+          }
+        },
+        {
+          "name": "system_program",
+          "address": "11111111111111111111111111111111"
+        }
+      ],
+      "args": [
+        {
+          "name": "market_id",
+          "type": "u64"
+        },
+        {
+          "name": "page_index",
+          "type": "u16"
+        }
+      ]
+    },
+    {
+      "name": "create_market",
+      "discriminator": [
+        103,
+        226,
+        97,
+        235,
+        200,
+        188,
+        251,
+        254
+      ],
+      "accounts": [
+        {
+          "name": "creator",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "market",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  109,
+                  97,
+                  114,
+                  107,
+                  101,
+                  116
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "creator"
+              },
+              {
+                "kind": "arg",
+                "path": "market_id"
+              }
+            ]
+          }
+        },
+        {
+          "name": "audit_log",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  97,
+                  117,
+                  100,
+                  105,
+                  116,
+                  95,
+                  108,
+                  111,
+                  103
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "market"
+              }
+            ]
+          }
+        },
+        {
+          "name": "position",
+          "docs": [
+            "The creator's position, seeded with",
+            "CREATOR_SEED_SHARES_PER_SIDE on each side by this instruction",
+            "(feature C). Created here — not on the first buy — so the",
+            "seed can land atomically with the market itself."
+          ],
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  112,
+                  111,
+                  115,
+                  105,
+                  116,
+                  105,
+                  111,
+                  110
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "market"
+              },
+              {
+                "kind": "account",
+                "path": "creator"
+              }
+            ]
+          }
+        },
+        {
+          "name": "feed_account",
+          "docs": [
+            "Verified in the handler: it must equal the `pyth_feed`",
+            "argument, be owned by the Pyth receiver program, deserialize as",
+            "a fully-verified PriceUpdateV2, and carry an allowlisted feed id",
+            "with the allowlisted exponent. Without this check a typo'd",
+            "address, a dead address, or a wrong-asset feed would create a",
+            "market that can never resolve — and buyers' funds would lock",
+            "in it forever (H1)."
+          ]
+        },
+        {
+          "name": "system_program",
+          "address": "11111111111111111111111111111111"
+        }
+      ],
+      "args": [
+        {
+          "name": "market_id",
+          "type": "u64"
+        },
+        {
+          "name": "question",
+          "type": "string"
+        },
+        {
+          "name": "end_timestamp",
+          "type": "i64"
+        },
+        {
+          "name": "pyth_feed",
+          "type": "pubkey"
+        },
+        {
+          "name": "threshold_price",
+          "type": "i64"
+        },
+        {
+          "name": "fee_bps",
+          "type": "u16"
+        }
+      ]
+    },
+    {
+      "name": "init_composite_feed",
+      "docs": [
+        "Bind the ETH/BTC quote leg to a BTC-base market (#7): the market",
+        "then settles on ETH/USD = ETH/BTC x BTC/USD. Authority only,",
+        "before the first buy; the record is never mutated afterwards."
+      ],
+      "discriminator": [
+        154,
+        99,
+        105,
+        78,
+        108,
+        161,
+        80,
+        222
+      ],
+      "accounts": [
+        {
+          "name": "authority",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "market",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  109,
+                  97,
+                  114,
+                  107,
+                  101,
+                  116
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "market.authority",
+                "account": "Market"
+              },
+              {
+                "kind": "arg",
+                "path": "market_id"
+              }
+            ]
+          }
+        },
+        {
+          "name": "composite_feed",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  111,
+                  109,
+                  112,
+                  111,
+                  115,
+                  105,
+                  116,
+                  101,
+                  95,
+                  102,
+                  101,
+                  101,
+                  100
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "market"
+              }
+            ]
+          }
+        },
+        {
+          "name": "base_feed_account",
+          "docs": [
+            "in the handler with the same creation checks as the quote leg",
+            "(A3-I7): without it the base leg's freshness could not be",
+            "checked at all, so a market could lock onto the composite",
+            "path while its base leg was already stale — resolve would",
+            "then fail PythPriceStale until the base recovers, stranding",
+            "an empty market the creator abandons. No buyer funds are at",
+            "risk at init time (zero-shares lock), so this is a liveness",
+            "check, not a fund check."
+          ]
+        },
+        {
+          "name": "quote_feed_account",
+          "docs": [
+            "market. Verified in the handler: it must equal the `quote_feed`",
+            "argument, be owned by the Pyth receiver program, deserialize",
+            "as a fully-verified PriceUpdateV2, and carry the allowlisted",
+            "ETH/BTC feed id with exponent -8, fresh and within the 5%",
+            "confidence bound (same L3 checks as market creation)."
+          ]
+        },
+        {
+          "name": "system_program",
+          "address": "11111111111111111111111111111111"
+        }
+      ],
+      "args": [
+        {
+          "name": "market_id",
+          "type": "u64"
+        },
+        {
+          "name": "quote_feed",
+          "type": "pubkey"
+        }
+      ]
+    },
+    {
+      "name": "propose_authority",
+      "discriminator": [
+        20,
+        148,
+        236,
+        198,
+        76,
+        119,
+        99,
+        142
+      ],
+      "accounts": [
+        {
+          "name": "authority",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "market",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  109,
+                  97,
+                  114,
+                  107,
+                  101,
+                  116
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "market.authority",
+                "account": "Market"
+              },
+              {
+                "kind": "arg",
+                "path": "market_id"
+              }
+            ]
+          }
+        },
+        {
+          "name": "authority_record",
+          "docs": [
+            "constraint; the handler reads it manually (see",
+            "`guards::effective_authority`) and treats missing/short/",
+            "zeroed data as \"no record\", so no type-level check is",
+            "needed — only this program can write a genuine record.",
+            "M11: the effective-authority record PDA. REQUIRED even when",
+            "no record exists yet — an `Option` would let a caller bypass",
+            "a rotation by omitting the account and falling back to",
+            "`Market.authority`."
+          ],
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  97,
+                  117,
+                  116,
+                  104,
+                  111,
+                  114,
+                  105,
+                  116,
+                  121,
+                  95,
+                  114,
+                  101,
+                  99,
+                  111,
+                  114,
+                  100
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "market"
+              }
+            ]
+          }
+        },
+        {
+          "name": "proposal",
+          "docs": [
+            "The pending rotation for this market. `init_if_needed` because",
+            "a new proposal overwrites an old one — proposing again replaces",
+            "the proposed authority (and the timestamp) instead of failing.",
+            "",
+            "M3 (self-audit #2): rotation is two-step. The old single-step",
+            "`transfer_authority` is gone: a typo'd or lost new key",
+            "irreversibly locked fees + sweeps in one click. Now the current",
+            "effective authority proposes here, and only the proposed key",
+            "signing `accept_authority` applies the rotation — proof the",
+            "recipient controls the key before anything changes."
+          ],
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  97,
+                  117,
+                  116,
+                  104,
+                  111,
+                  114,
+                  105,
+                  116,
+                  121,
+                  95,
+                  112,
+                  114,
+                  111,
+                  112,
+                  111,
+                  115,
+                  97,
+                  108
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "market"
+              }
+            ]
+          }
+        },
+        {
+          "name": "system_program",
+          "address": "11111111111111111111111111111111"
+        }
+      ],
+      "args": [
+        {
+          "name": "market_id",
+          "type": "u64"
+        },
+        {
+          "name": "new_authority",
+          "type": "pubkey"
+        }
+      ]
+    },
+    {
+      "name": "refund",
+      "discriminator": [
+        2,
+        96,
+        183,
+        251,
+        63,
+        208,
+        46,
+        46
+      ],
+      "accounts": [
+        {
+          "name": "buyer",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "market",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  109,
+                  97,
+                  114,
+                  107,
+                  101,
+                  116
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "market.authority",
+                "account": "Market"
+              },
+              {
+                "kind": "arg",
+                "path": "market_id"
+              }
+            ]
+          }
+        },
+        {
+          "name": "position",
+          "docs": [
+            "The buyer's position. Closed to the buyer on success — the",
+            "rent comes back with the refund, and closing is the",
+            "double-refund guard: a refunded position cannot be refunded",
+            "or claimed again."
+          ],
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  112,
+                  111,
+                  115,
+                  105,
+                  116,
+                  105,
+                  111,
+                  110
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "market"
+              },
+              {
+                "kind": "account",
+                "path": "buyer"
+              }
+            ]
+          }
+        },
+        {
+          "name": "audit_log",
+          "docs": [
+            "[\"audit_log\", market] account; pages >= 1 use [\"audit_log_page\",",
+            "market, index]). Validated in the handler against `page_index`.",
+            "The refund appends a second entry for the returned position",
+            "rent (kind 11, L5): pass the next page as one extra remaining",
+            "account, after the page-sequence predecessor, and it is used",
+            "only when the refund entry fills the current page (M2 spill)."
+          ],
+          "writable": true
+        }
+      ],
+      "args": [
+        {
+          "name": "market_id",
+          "type": "u64"
+        },
+        {
+          "name": "page_index",
+          "type": "u16"
+        }
+      ]
+    },
+    {
+      "name": "resolve",
+      "discriminator": [
+        246,
+        150,
+        236,
+        206,
+        108,
+        63,
+        58,
+        10
+      ],
+      "accounts": [
+        {
+          "name": "caller",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "market",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  109,
+                  97,
+                  114,
+                  107,
+                  101,
+                  116
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "market.authority",
+                "account": "Market"
+              },
+              {
+                "kind": "arg",
+                "path": "market_id"
+              }
+            ]
+          }
+        },
+        {
+          "name": "pyth_feed",
+          "docs": [
+            "the market's feed, owned by the Pyth receiver program, and hold a",
+            "fully-verified, fresh PriceUpdateV2."
+          ]
+        },
+        {
+          "name": "composite_feed",
+          "docs": [
+            "([\"composite_feed\", market]). The seeds constraint pins the",
+            "account to THE canonical PDA for this market — Anchor verifies",
+            "the derived address without requiring the account to exist, so",
+            "a plain market (no record) still resolves, but a caller can no",
+            "longer pass an arbitrary account here. That matters because",
+            "the old code failed OPEN: a missing, squatted, or mis-filed",
+            "account made `composite_quote_feed` return None and resolve",
+            "silently fell back to the plain BTC/USD path — on a composite",
+            "ETH market, passing a dummy record settled on raw BTC/USD",
+            "(~$60-90k) against an ETH threshold (~$3k), so YES won almost",
+            "always. (Cemong F1, High, latent: no composite market can",
+            "exist while the ETH/BTC feed is dead, so nothing was",
+            "exploitable on devnet — but the pin closes the hole before the",
+            "feed ever revives.) The manual checks in",
+            "`composite_quote_feed` stay as defence-in-depth. Must always",
+            "be passed, even for plain markets, so the account list is fixed."
+          ],
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  111,
+                  109,
+                  112,
+                  111,
+                  115,
+                  105,
+                  116,
+                  101,
+                  95,
+                  102,
+                  101,
+                  101,
+                  100
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "market"
+              }
+            ]
+          }
+        },
+        {
+          "name": "quote_feed_account",
+          "docs": [
+            "market. Must always be passed; for a plain market the client",
+            "passes the base feed again and the program ignores it. For a",
+            "composite market it must equal the account bound in the",
+            "composite record, and is verified exactly like the base leg."
+          ]
+        },
+        {
+          "name": "audit_log",
+          "docs": [
+            "[\"audit_log\", market] account; pages >= 1 use [\"audit_log_page\",",
+            "market, index]). Validated in the handler against `page_index`."
+          ],
+          "writable": true
+        }
+      ],
+      "args": [
+        {
+          "name": "market_id",
+          "type": "u64"
+        },
+        {
+          "name": "page_index",
+          "type": "u16"
+        }
+      ]
+    },
+    {
+      "name": "sweep_no_winner",
+      "discriminator": [
+        179,
+        107,
+        202,
+        116,
+        28,
+        203,
+        156,
+        126
+      ],
+      "accounts": [
+        {
+          "name": "authority",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "market",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  109,
+                  97,
+                  114,
+                  107,
+                  101,
+                  116
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "market.authority",
+                "account": "Market"
+              },
+              {
+                "kind": "arg",
+                "path": "market_id"
+              }
+            ]
+          }
+        },
+        {
+          "name": "authority_record",
+          "docs": [
+            "constraint; the handler reads it manually (see",
+            "`guards::effective_authority`) and treats missing/short/",
+            "zeroed data as \"no record\", so no type-level check is",
+            "needed — only this program can write a genuine record.",
+            "M11: the effective-authority record PDA. REQUIRED even when",
+            "no record exists yet — an `Option` would let a caller bypass",
+            "a transfer by omitting the account and falling back to",
+            "`Market.authority`. Read manually in the handler (see",
+            "`guards::effective_authority`): no data means \"no record\",",
+            "and `Market.authority` gates. The `has_one` check used to",
+            "live on the market account; it cannot express \"record",
+            "overrides market\", so the check moved into the handler",
+            "(`require_effective_authority`)."
+          ],
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  97,
+                  117,
+                  116,
+                  104,
+                  111,
+                  114,
+                  105,
+                  116,
+                  121,
+                  95,
+                  114,
+                  101,
+                  99,
+                  111,
+                  114,
+                  100
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "market"
+              }
+            ]
+          }
+        },
+        {
+          "name": "audit_log",
+          "docs": [
+            "[\"audit_log\", market] account; pages >= 1 use [\"audit_log_page\",",
+            "market, index]). Validated in the handler against `page_index`."
+          ],
+          "writable": true
+        }
+      ],
+      "args": [
+        {
+          "name": "market_id",
+          "type": "u64"
+        },
+        {
+          "name": "page_index",
+          "type": "u16"
+        }
+      ]
+    },
+    {
+      "name": "sweep_stale_claims",
+      "discriminator": [
+        192,
+        179,
+        102,
+        31,
+        142,
+        122,
+        241,
+        158
+      ],
+      "accounts": [
+        {
+          "name": "authority",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "market",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  109,
+                  97,
+                  114,
+                  107,
+                  101,
+                  116
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "market.authority",
+                "account": "Market"
+              },
+              {
+                "kind": "arg",
+                "path": "market_id"
+              }
+            ]
+          }
+        },
+        {
+          "name": "authority_record",
+          "docs": [
+            "constraint; the handler reads it manually (see",
+            "`guards::effective_authority`) and treats missing/short/",
+            "zeroed data as \"no record\", so no type-level check is",
+            "needed — only this program can write a genuine record.",
+            "M11: the effective-authority record PDA. REQUIRED even when",
+            "no record exists yet — an `Option` would let a caller bypass",
+            "a transfer by omitting the account and falling back to",
+            "`Market.authority`. Read manually in the handler (see",
+            "`guards::effective_authority`): no data means \"no record\",",
+            "and `Market.authority` gates. The `has_one` check used to",
+            "live on the market account; it cannot express \"record",
+            "overrides market\", so the check moved into the handler",
+            "(`require_effective_authority`)."
+          ],
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  97,
+                  117,
+                  116,
+                  104,
+                  111,
+                  114,
+                  105,
+                  116,
+                  121,
+                  95,
+                  114,
+                  101,
+                  99,
+                  111,
+                  114,
+                  100
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "market"
+              }
+            ]
+          }
+        },
+        {
+          "name": "audit_log",
+          "docs": [
+            "[\"audit_log\", market] account; pages >= 1 use [\"audit_log_page\",",
+            "market, index]). Validated in the handler against `page_index`."
+          ],
+          "writable": true
+        }
+      ],
+      "args": [
+        {
+          "name": "market_id",
+          "type": "u64"
+        },
+        {
+          "name": "page_index",
+          "type": "u16"
+        }
+      ]
+    },
+    {
+      "name": "sync_paid_out",
+      "discriminator": [
+        194,
+        190,
+        60,
+        127,
+        211,
+        228,
+        212,
+        60
+      ],
+      "accounts": [
+        {
+          "name": "authority",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "market",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  109,
+                  97,
+                  114,
+                  107,
+                  101,
+                  116
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "market.authority",
+                "account": "Market"
+              },
+              {
+                "kind": "arg",
+                "path": "market_id"
+              }
+            ]
+          }
+        },
+        {
+          "name": "authority_record",
+          "docs": [
+            "constraint; the handler reads it manually (see",
+            "`guards::effective_authority`) and treats missing/short/",
+            "zeroed data as \"no record\", so no type-level check is",
+            "needed — only this program can write a genuine record.",
+            "M11: the effective-authority record PDA. REQUIRED even when",
+            "no record exists yet — an `Option` would let a caller bypass",
+            "a transfer by omitting the account and falling back to",
+            "`Market.authority`. Read manually in the handler (see",
+            "`guards::effective_authority`): no data means \"no record\",",
+            "and `Market.authority` gates. The `has_one` check used to",
+            "live on the market account; it cannot express \"record",
+            "overrides market\", so the check moved into the handler",
+            "(`require_effective_authority`)."
+          ],
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  97,
+                  117,
+                  116,
+                  104,
+                  111,
+                  114,
+                  105,
+                  116,
+                  121,
+                  95,
+                  114,
+                  101,
+                  99,
+                  111,
+                  114,
+                  100
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "market"
+              }
+            ]
+          }
+        },
+        {
+          "name": "audit_log",
+          "docs": [
+            "is appended to. Validated in the handler against `page_index`."
+          ],
+          "writable": true
+        }
+      ],
+      "args": [
+        {
+          "name": "market_id",
+          "type": "u64"
+        },
+        {
+          "name": "page_index",
+          "type": "u16"
+        }
+      ]
+    }
+  ],
+  "accounts": [
+    {
+      "name": "AuditLog",
+      "discriminator": [
+        230,
+        207,
+        176,
+        233,
+        170,
+        130,
+        101,
+        244
+      ]
+    },
+    {
+      "name": "AuthorityProposal",
+      "discriminator": [
+        119,
+        182,
+        97,
+        205,
+        131,
+        194,
+        102,
+        72
+      ]
+    },
+    {
+      "name": "AuthorityRecord",
+      "discriminator": [
+        177,
+        116,
+        28,
+        129,
+        149,
+        56,
+        73,
+        128
+      ]
+    },
+    {
+      "name": "CompositeFeed",
+      "discriminator": [
+        158,
+        81,
+        100,
+        118,
+        104,
+        188,
+        205,
+        237
+      ]
+    },
+    {
+      "name": "Market",
+      "discriminator": [
+        219,
+        190,
+        213,
+        55,
+        0,
+        227,
+        198,
+        154
+      ]
+    },
+    {
+      "name": "Position",
+      "discriminator": [
+        170,
+        188,
+        143,
+        228,
+        122,
+        64,
+        247,
+        208
+      ]
+    }
+  ],
+  "events": [
+    {
+      "name": "AuditLogPageCreated",
+      "discriminator": [
+        150,
+        208,
+        51,
+        103,
+        126,
+        190,
+        103,
+        43
+      ]
+    },
+    {
+      "name": "AuthorityProposalCancelled",
+      "discriminator": [
+        201,
+        36,
+        146,
+        19,
+        47,
+        101,
+        65,
+        248
+      ]
+    },
+    {
+      "name": "AuthorityProposed",
+      "discriminator": [
+        244,
+        117,
+        94,
+        112,
+        53,
+        151,
+        35,
+        89
+      ]
+    },
+    {
+      "name": "AuthorityTransferred",
+      "discriminator": [
+        245,
+        109,
+        179,
+        54,
+        135,
+        92,
+        22,
+        64
+      ]
+    },
+    {
+      "name": "CompositeFeedInitialized",
+      "discriminator": [
+        90,
+        130,
+        246,
+        138,
+        18,
+        215,
+        94,
+        111
+      ]
+    },
+    {
+      "name": "DustToFees",
+      "discriminator": [
+        177,
+        161,
+        7,
+        15,
+        123,
+        138,
+        75,
+        222
+      ]
+    },
+    {
+      "name": "FeesCollected",
+      "discriminator": [
+        233,
+        23,
+        117,
+        225,
+        107,
+        178,
+        254,
+        8
+      ]
+    },
+    {
+      "name": "MarketCreated",
+      "discriminator": [
+        88,
+        184,
+        130,
+        231,
+        226,
+        84,
+        6,
+        58
+      ]
+    },
+    {
+      "name": "MarketResolved",
+      "discriminator": [
+        89,
+        67,
+        230,
+        95,
+        143,
+        106,
+        199,
+        202
+      ]
+    },
+    {
+      "name": "PayoutClaimed",
+      "discriminator": [
+        200,
+        39,
+        105,
+        112,
+        116,
+        63,
+        58,
+        149
+      ]
+    },
+    {
+      "name": "PayoutsSynced",
+      "discriminator": [
+        133,
+        29,
+        58,
+        196,
+        67,
+        8,
+        83,
+        185
+      ]
+    },
+    {
+      "name": "PoolSwept",
+      "discriminator": [
+        114,
+        164,
+        154,
+        10,
+        230,
+        76,
+        10,
+        223
+      ]
+    },
+    {
+      "name": "PositionClosed",
+      "discriminator": [
+        157,
+        163,
+        227,
+        228,
+        13,
+        97,
+        138,
+        121
+      ]
+    },
+    {
+      "name": "Refunded",
+      "discriminator": [
+        35,
+        103,
+        149,
+        246,
+        196,
+        123,
+        221,
+        99
+      ]
+    },
+    {
+      "name": "SharesBought",
+      "discriminator": [
+        240,
+        98,
+        69,
+        10,
+        253,
+        234,
+        226,
+        65
+      ]
+    },
+    {
+      "name": "StaleClaimsSwept",
+      "discriminator": [
+        187,
+        242,
+        0,
+        188,
+        116,
+        29,
+        247,
+        112
+      ]
+    }
+  ],
+  "errors": [
+    {
+      "code": 6000,
+      "name": "Unauthorized",
+      "msg": "Only the market authority can do this"
+    },
+    {
+      "code": 6001,
+      "name": "InvalidQuestion",
+      "msg": "Question must be 1-128 characters"
+    },
+    {
+      "code": 6002,
+      "name": "InvalidFee",
+      "msg": "Fee must be at most 1000 bps (10%)"
+    },
+    {
+      "code": 6003,
+      "name": "InvalidThreshold",
+      "msg": "Threshold price must be positive"
+    },
+    {
+      "code": 6004,
+      "name": "InvalidEndTimestamp",
+      "msg": "Market end must be in the future"
+    },
+    {
+      "code": 6005,
+      "name": "MarketNotOpen",
+      "msg": "Market is not open"
+    },
+    {
+      "code": 6006,
+      "name": "MarketNotEnded",
+      "msg": "Market has not ended yet"
+    },
+    {
+      "code": 6007,
+      "name": "MarketAlreadyResolved",
+      "msg": "Market is already resolved"
+    },
+    {
+      "code": 6008,
+      "name": "MarketNotResolved",
+      "msg": "Market is not resolved yet"
+    },
+    {
+      "code": 6009,
+      "name": "AmountTooSmall",
+      "msg": "Buy amount must be at least one share (0.01 SOL)"
+    },
+    {
+      "code": 6010,
+      "name": "AmountNotMultipleOfSharePrice",
+      "msg": "Net amount after fees must be an exact multiple of the share price"
+    },
+    {
+      "code": 6011,
+      "name": "NoWinningShares",
+      "msg": "Position holds no winning shares to claim"
+    },
+    {
+      "code": 6012,
+      "name": "AlreadyClaimed",
+      "msg": "Position has already claimed"
+    },
+    {
+      "code": 6013,
+      "name": "NoFeesToCollect",
+      "msg": "No fees to collect"
+    },
+    {
+      "code": 6014,
+      "name": "WinnersExist",
+      "msg": "Market has winning shares; the pool belongs to winners"
+    },
+    {
+      "code": 6015,
+      "name": "NothingToSweep",
+      "msg": "Nothing to sweep: both pools are already empty"
+    },
+    {
+      "code": 6016,
+      "name": "NothingToSync",
+      "msg": "Payout total already matches the audit log"
+    },
+    {
+      "code": 6017,
+      "name": "AuditLogFull",
+      "msg": "On-chain audit log is full (128 entries)"
+    },
+    {
+      "code": 6018,
+      "name": "PythBadFeed",
+      "msg": "Pyth feed account is not the market's feed, or is not a Pyth price account"
+    },
+    {
+      "code": 6019,
+      "name": "PythPriceStale",
+      "msg": "Pyth price is too old to settle on"
+    },
+    {
+      "code": 6020,
+      "name": "PythPriceNonPositive",
+      "msg": "Pyth price is not positive"
+    },
+    {
+      "code": 6021,
+      "name": "PythConfidenceTooWide",
+      "msg": "Pyth confidence interval is too wide"
+    },
+    {
+      "code": 6022,
+      "name": "Overflow",
+      "msg": "Arithmetic overflow"
+    },
+    {
+      "code": 6023,
+      "name": "InvalidAuditLogPage",
+      "msg": "Audit-log page does not match this market and page index"
+    },
+    {
+      "code": 6024,
+      "name": "AuditLogPageNotFull",
+      "msg": "The previous audit-log page is not full yet"
+    },
+    {
+      "code": 6025,
+      "name": "AuditLogPagesIncomplete",
+      "msg": "Not all audit-log pages were passed; the last page passed is still full"
+    },
+    {
+      "code": 6026,
+      "name": "FeedNotAllowlisted",
+      "msg": "Pyth feed is not on the allowlist (SOL/USD or BTC/USD on devnet)"
+    },
+    {
+      "code": 6027,
+      "name": "FeedExponentMismatch",
+      "msg": "Pyth feed exponent does not match the allowlisted exponent for this feed"
+    },
+    {
+      "code": 6028,
+      "name": "EndTooFar",
+      "msg": "Market end must be within one year from now"
+    },
+    {
+      "code": 6029,
+      "name": "SettleWindowMissed",
+      "msg": "Settlement price is outside the window around the market end time"
+    },
+    {
+      "code": 6030,
+      "name": "RefundTooEarly",
+      "msg": "Refunds open 7 days after the market end time"
+    },
+    {
+      "code": 6031,
+      "name": "NothingToRefund",
+      "msg": "Position holds no shares to refund"
+    },
+    {
+      "code": 6032,
+      "name": "ClaimDeadlinePassed",
+      "msg": "The 30-day claim deadline has passed"
+    },
+    {
+      "code": 6033,
+      "name": "StaleSweepTooEarly",
+      "msg": "Unclaimed winnings can only be swept 30 days after the latest possible settlement"
+    },
+    {
+      "code": 6034,
+      "name": "SyncPayoutExceedsBuys",
+      "msg": "Synced payout total exceeds total buys — the audit log is inconsistent"
+    },
+    {
+      "code": 6035,
+      "name": "InsufficientMarketBalance",
+      "msg": "Market balance too low to pay this amount while keeping its rent-exempt minimum"
+    },
+    {
+      "code": 6036,
+      "name": "PositionNotCloseable",
+      "msg": "This position cannot be closed yet — it still holds claimable winnings"
+    },
+    {
+      "code": 6037,
+      "name": "InvalidNewAuthority",
+      "msg": "New authority must be a real address, different from the current authority"
+    },
+    {
+      "code": 6038,
+      "name": "InvalidCompositePair",
+      "msg": "A composite market must settle on BTC/USD x ETH/BTC — this market's base feed is not BTC/USD"
+    },
+    {
+      "code": 6039,
+      "name": "QuoteFeedNotAllowlisted",
+      "msg": "The quote feed is not an allowlisted composite quote feed (ETH/BTC)"
+    },
+    {
+      "code": 6040,
+      "name": "QuoteFeedExponentMismatch",
+      "msg": "The quote feed exponent does not match the allowlisted exponent for ETH/BTC"
+    },
+    {
+      "code": 6041,
+      "name": "CompositeFeedLocked",
+      "msg": "The composite feed can only be set before the first buy — this market already has shares outstanding"
+    },
+    {
+      "code": 6042,
+      "name": "ProposalExpired",
+      "msg": "The authority proposal has expired (older than 7 days) — propose again"
+    }
+  ],
+  "types": [
+    {
+      "name": "AuditEntry",
+      "docs": [
+        "One entry in the append-only on-chain audit log.",
+        "Fixed 66 bytes: 8 + 1 + 32 + 8 + 1 + 8 + 8."
+      ],
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "seq",
+            "docs": [
+              "Monotonic sequence number within this market's log (0-based)."
+            ],
+            "type": "u64"
+          },
+          {
+            "name": "kind",
+            "docs": [
+              "AuditKind as u8 (0 = CreateMarket, 1 = Buy, 2 = Resolve, 3 = Claim,",
+              "4 = CollectFees, 5 = SweepNoWinner, 6 = SyncPaidOut, 7 = Refund,",
+              "8 = StaleClaimSweep, 9 = DustToFees, 10 = AuthorityTransferred,",
+              "11 = PositionClosed).",
+              "",
+              "L10 — the fixed 66-byte entry omits fields the matching",
+              "Anchor event carries (fee/shares on Buy, exponent on Resolve,",
+              "shares on Claim, new authority on AuthorityTransferred). The",
+              "schema cannot grow without breaking every live log account,",
+              "so those fields live only in the events; anything the replay",
+              "needs (amounts, sides, prices) is in the entry. Kind 6 is a",
+              "snapshot, not a movement — see the SyncPaidOut doc above."
+            ],
+            "type": "u8"
+          },
+          {
+            "name": "actor",
+            "docs": [
+              "Who performed the action."
+            ],
+            "type": "pubkey"
+          },
+          {
+            "name": "amount",
+            "docs": [
+              "Lamports involved (gross buy amount / payout / fees collected;",
+              "0 for CreateMarket and Resolve)."
+            ],
+            "type": "u64"
+          },
+          {
+            "name": "side",
+            "docs": [
+              "Side involved: 0 = none, 1 = YES, 2 = NO."
+            ],
+            "type": "u8"
+          },
+          {
+            "name": "price",
+            "docs": [
+              "Price context: share price on Buy, Pyth price on Resolve, 0 otherwise."
+            ],
+            "type": "i64"
+          },
+          {
+            "name": "timestamp",
+            "docs": [
+              "Unix timestamp (seconds) when the action happened."
+            ],
+            "type": "i64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "AuditLog",
+      "docs": [
+        "Append-only on-chain audit log for one market — one PAGE of it.",
+        "",
+        "Every fill, fee, resolution and claim is appended here AND emitted as an",
+        "Anchor event, so a later reader can verify fills, fees and resolutions",
+        "from chain data alone: replay the log, re-derive the pools and the",
+        "payout, and compare against the market account.",
+        "",
+        "PAGING: page 0 is the [\"audit_log\", market] account created by",
+        "`create_market`; pages >= 1 are [\"audit_log_page\", market, index]",
+        "accounts created by `create_audit_log_page` once the previous page is",
+        "full. Each page holds up to MAX_AUDIT_ENTRIES entries; sequence",
+        "numbers are global (seq = page_index * 128 + index within the page).",
+        "The app replays a market by concatenating its pages in order."
+      ],
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "market",
+            "docs": [
+              "The market this log belongs to."
+            ],
+            "type": "pubkey"
+          },
+          {
+            "name": "entry_count",
+            "docs": [
+              "Number of entries appended so far."
+            ],
+            "type": "u64"
+          },
+          {
+            "name": "bump",
+            "docs": [
+              "PDA bump."
+            ],
+            "type": "u8"
+          },
+          {
+            "name": "entries",
+            "docs": [
+              "Entries in append order. Capped at MAX_AUDIT_ENTRIES."
+            ],
+            "type": {
+              "vec": {
+                "defined": {
+                  "name": "AuditEntry"
+                }
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "AuditLogPageCreated",
+      "docs": [
+        "Emitted when a new audit-log page is created for a market. Page",
+        "creation is NOT audit-logged (it is not a market action, and it",
+        "must succeed exactly when the current page is full)."
+      ],
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "market",
+            "type": "pubkey"
+          },
+          {
+            "name": "page_index",
+            "type": "u16"
+          }
+        ]
+      }
+    },
+    {
+      "name": "AuthorityProposal",
+      "docs": [
+        "Pending authority rotation for one market (M3, self-audit #2).",
+        "",
+        "Single-step `transfer_authority` was removed: a typo'd or lost",
+        "new key irreversibly locked fees + sweeps in one click. Rotation",
+        "is now two-step — `propose_authority` (current effective",
+        "authority signs) writes this proposal, `accept_authority` (the",
+        "proposed key signs) applies it to the `AuthorityRecord` and",
+        "closes this account, `cancel_proposal` (current effective",
+        "authority) closes it without applying. A new proposal overwrites",
+        "an old one. The proposal lives in its own PDA so `AuthorityRecord`",
+        "keeps its exact 73-byte layout — no migration, and every record",
+        "already on devnet keeps deserializing byte-for-byte."
+      ],
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "market",
+            "docs": [
+              "The market this proposal is for."
+            ],
+            "type": "pubkey"
+          },
+          {
+            "name": "proposed_authority",
+            "docs": [
+              "The key that may accept the rotation."
+            ],
+            "type": "pubkey"
+          },
+          {
+            "name": "proposed_at",
+            "docs": [
+              "Unix timestamp when the proposal was made."
+            ],
+            "type": "i64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "AuthorityProposalCancelled",
+      "docs": [
+        "Emitted when the current effective authority withdraws a proposed",
+        "rotation (M3). The proposal PDA closes; the rotation never took",
+        "effect. Not audit-logged: the proposal itself lives on-chain in",
+        "its own PDA until closed."
+      ],
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "market",
+            "type": "pubkey"
+          },
+          {
+            "name": "authority",
+            "type": "pubkey"
+          },
+          {
+            "name": "proposed_authority",
+            "type": "pubkey"
+          }
+        ]
+      }
+    },
+    {
+      "name": "AuthorityProposed",
+      "docs": [
+        "Emitted when the current effective authority proposes a rotation",
+        "(M3, step 1 of 2). Proposing changes nothing yet — the old",
+        "authority keeps gating until the proposed key accepts. Not",
+        "audit-logged: the proposal itself lives on-chain in its own PDA."
+      ],
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "market",
+            "type": "pubkey"
+          },
+          {
+            "name": "old_authority",
+            "type": "pubkey"
+          },
+          {
+            "name": "proposed_authority",
+            "type": "pubkey"
+          },
+          {
+            "name": "proposed_at",
+            "type": "i64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "AuthorityRecord",
+      "docs": [
+        "Effective-authority override for one market (M11).",
+        "",
+        "`Market.authority` is part of the Market PDA seeds and can never",
+        "change (see the `AUTHORITY_RECORD_SEED` comment in constants.rs).",
+        "When this record exists, its `authority` is the effective",
+        "authority for the authority-gated instructions; when it does not",
+        "exist, `Market.authority` gates them. Created on the first",
+        "ACCEPTED rotation (`accept_authority`), updated on later ones;",
+        "never closed (rotating back to `Market.authority` restores the",
+        "original behaviour)."
+      ],
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "market",
+            "docs": [
+              "The market this record belongs to."
+            ],
+            "type": "pubkey"
+          },
+          {
+            "name": "authority",
+            "docs": [
+              "The current effective authority."
+            ],
+            "type": "pubkey"
+          },
+          {
+            "name": "bump",
+            "docs": [
+              "PDA bump."
+            ],
+            "type": "u8"
+          }
+        ]
+      }
+    },
+    {
+      "name": "AuthorityTransferred",
+      "docs": [
+        "Emitted (and audit-logged) when a market's authority is rotated",
+        "(M11, now two-step — see M3). The proposed authority signs",
+        "`accept_authority`; the old authority is recorded here and the",
+        "new authority signs the kind-10 log entry. The market PDA seeds",
+        "include the original authority, so `Market.authority` itself never",
+        "changes."
+      ],
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "market",
+            "type": "pubkey"
+          },
+          {
+            "name": "old_authority",
+            "type": "pubkey"
+          },
+          {
+            "name": "new_authority",
+            "type": "pubkey"
+          },
+          {
+            "name": "seq",
+            "type": "u64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "CompositeFeed",
+      "docs": [
+        "Composite ratio-oracle record for one market (#7).",
+        "",
+        "An ETH market has no ETH/USD push feed on devnet, so it settles",
+        "on the synthesis ETH/USD = ETH/BTC x BTC/USD: the market's",
+        "`pyth_feed` stays the BTC/USD base leg, and this record binds the",
+        "ETH/BTC quote leg. Written once by `init_composite_feed` (market",
+        "authority only, before the first buy) and never mutated — the",
+        "quote leg cannot be swapped after buyers are in. A market with no",
+        "record resolves on its plain base feed, exactly as before."
+      ],
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "market",
+            "docs": [
+              "The market this record belongs to."
+            ],
+            "type": "pubkey"
+          },
+          {
+            "name": "quote_feed",
+            "docs": [
+              "The Pyth receiver account holding the ETH/BTC quote leg."
+            ],
+            "type": "pubkey"
+          },
+          {
+            "name": "bump",
+            "docs": [
+              "PDA bump."
+            ],
+            "type": "u8"
+          }
+        ]
+      }
+    },
+    {
+      "name": "CompositeFeedInitialized",
+      "docs": [
+        "Emitted when the market authority binds the ETH/BTC quote leg to",
+        "a BTC-base market (#7). Not audit-logged, like AuthorityProposed:",
+        "the record itself lives on-chain in its own PDA, and init moves",
+        "no lamports between market participants."
+      ],
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "market",
+            "type": "pubkey"
+          },
+          {
+            "name": "quote_feed",
+            "type": "pubkey"
+          }
+        ]
+      }
+    },
+    {
+      "name": "DustToFees",
+      "docs": [
+        "Emitted (and audit-logged) when the final claim's integer-division",
+        "dust is booked to fees (M2). The dust entry (kind 9) follows the",
+        "final claim entry, so the replay can explain the extra lamports in",
+        "`fees_collected`."
+      ],
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "market",
+            "type": "pubkey"
+          },
+          {
+            "name": "claimer",
+            "type": "pubkey"
+          },
+          {
+            "name": "side",
+            "type": "u8"
+          },
+          {
+            "name": "amount",
+            "type": "u64"
+          },
+          {
+            "name": "seq",
+            "type": "u64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "FeesCollected",
+      "docs": [
+        "Emitted (and audit-logged) when the authority collects fees."
+      ],
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "market",
+            "type": "pubkey"
+          },
+          {
+            "name": "authority",
+            "type": "pubkey"
+          },
+          {
+            "name": "amount",
+            "type": "u64"
+          },
+          {
+            "name": "seq",
+            "type": "u64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "Market",
+      "docs": [
+        "A market: a YES/NO question settled by a Pyth price feed.",
+        "",
+        "The market account itself holds the pools (lamports). Fees are tracked",
+        "separately in `fees_collected` and are not part of either pool, so the",
+        "payout math is exact: winners split `yes_pool + no_pool` pro-rata."
+      ],
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "authority",
+            "docs": [
+              "Creator of the market; collects the fees."
+            ],
+            "type": "pubkey"
+          },
+          {
+            "name": "market_id",
+            "docs": [
+              "Creator-chosen nonce; part of the PDA seeds."
+            ],
+            "type": "u64"
+          },
+          {
+            "name": "question",
+            "docs": [
+              "The question, e.g. \"Will SOL close above $100 on Dec 31?\"."
+            ],
+            "type": "string"
+          },
+          {
+            "name": "end_timestamp",
+            "docs": [
+              "Unix timestamp (seconds) when buying closes and resolving opens."
+            ],
+            "type": "i64"
+          },
+          {
+            "name": "pyth_feed",
+            "docs": [
+              "Pyth receiver price-feed account that settles this market."
+            ],
+            "type": "pubkey"
+          },
+          {
+            "name": "threshold_price",
+            "docs": [
+              "Raw Pyth price (in the feed's own scale) at/above which YES wins.",
+              "For SOL/USD (exponent -8), $100.00 is 10_000_000_000."
+            ],
+            "type": "i64"
+          },
+          {
+            "name": "status",
+            "docs": [
+              "Lifecycle state."
+            ],
+            "type": {
+              "defined": {
+                "name": "MarketStatus"
+              }
+            }
+          },
+          {
+            "name": "fee_bps",
+            "docs": [
+              "Fee on each buy, in basis points (max 1000)."
+            ],
+            "type": "u16"
+          },
+          {
+            "name": "total_yes_shares",
+            "docs": [
+              "Total YES shares outstanding."
+            ],
+            "type": "u64"
+          },
+          {
+            "name": "total_no_shares",
+            "docs": [
+              "Total NO shares outstanding."
+            ],
+            "type": "u64"
+          },
+          {
+            "name": "yes_pool",
+            "docs": [
+              "Lamports in the YES pool (net of fees)."
+            ],
+            "type": "u64"
+          },
+          {
+            "name": "no_pool",
+            "docs": [
+              "Lamports in the NO pool (net of fees)."
+            ],
+            "type": "u64"
+          },
+          {
+            "name": "fees_collected",
+            "docs": [
+              "Fees accrued and not yet collected by the authority."
+            ],
+            "type": "u64"
+          },
+          {
+            "name": "total_paid_out",
+            "docs": [
+              "Lamports already paid out to winners (for exact dust accounting)."
+            ],
+            "type": "u64"
+          },
+          {
+            "name": "claimed_winning_shares",
+            "docs": [
+              "Winning shares already claimed (for the final dust sweep)."
+            ],
+            "type": "u64"
+          },
+          {
+            "name": "bump",
+            "docs": [
+              "PDA bump."
+            ],
+            "type": "u8"
+          }
+        ]
+      }
+    },
+    {
+      "name": "MarketCreated",
+      "docs": [
+        "Emitted (and audit-logged) when a market is created."
+      ],
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "market",
+            "type": "pubkey"
+          },
+          {
+            "name": "market_id",
+            "type": "u64"
+          },
+          {
+            "name": "authority",
+            "type": "pubkey"
+          },
+          {
+            "name": "question",
+            "type": "string"
+          },
+          {
+            "name": "end_timestamp",
+            "type": "i64"
+          },
+          {
+            "name": "pyth_feed",
+            "type": "pubkey"
+          },
+          {
+            "name": "threshold_price",
+            "type": "i64"
+          },
+          {
+            "name": "fee_bps",
+            "type": "u16"
+          },
+          {
+            "name": "seq",
+            "type": "u64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "MarketResolved",
+      "docs": [
+        "Emitted (and audit-logged) when a market resolves."
+      ],
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "market",
+            "type": "pubkey"
+          },
+          {
+            "name": "winner",
+            "type": "u8"
+          },
+          {
+            "name": "pyth_price",
+            "type": "i64"
+          },
+          {
+            "name": "exponent",
+            "type": "i32"
+          },
+          {
+            "name": "seq",
+            "type": "u64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "MarketStatus",
+      "docs": [
+        "Lifecycle of a market."
+      ],
+      "type": {
+        "kind": "enum",
+        "variants": [
+          {
+            "name": "Open"
+          },
+          {
+            "name": "ResolvedYes"
+          },
+          {
+            "name": "ResolvedNo"
+          }
+        ]
+      }
+    },
+    {
+      "name": "PayoutClaimed",
+      "docs": [
+        "Emitted (and audit-logged) when a winner claims."
+      ],
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "market",
+            "type": "pubkey"
+          },
+          {
+            "name": "claimer",
+            "type": "pubkey"
+          },
+          {
+            "name": "side",
+            "type": "u8"
+          },
+          {
+            "name": "shares",
+            "type": "u64"
+          },
+          {
+            "name": "payout",
+            "type": "u64"
+          },
+          {
+            "name": "seq",
+            "type": "u64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "PayoutsSynced",
+      "docs": [
+        "Emitted (and audit-logged) when the authority corrects a market's",
+        "payout total from its audit log (legacy markets swept by the pre-fix",
+        "binary, which did not record sweeps as payouts)."
+      ],
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "market",
+            "type": "pubkey"
+          },
+          {
+            "name": "authority",
+            "type": "pubkey"
+          },
+          {
+            "name": "total_paid_out",
+            "type": "u64"
+          },
+          {
+            "name": "seq",
+            "type": "u64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "PoolSwept",
+      "docs": [
+        "Emitted (and audit-logged) when the authority sweeps a resolved",
+        "market whose winning side has no shares."
+      ],
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "market",
+            "type": "pubkey"
+          },
+          {
+            "name": "authority",
+            "type": "pubkey"
+          },
+          {
+            "name": "winner",
+            "type": "u8"
+          },
+          {
+            "name": "amount",
+            "type": "u64"
+          },
+          {
+            "name": "seq",
+            "type": "u64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "Position",
+      "docs": [
+        "One user's holdings in one market."
+      ],
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "owner",
+            "docs": [
+              "The holder."
+            ],
+            "type": "pubkey"
+          },
+          {
+            "name": "market",
+            "docs": [
+              "The market this position is in."
+            ],
+            "type": "pubkey"
+          },
+          {
+            "name": "yes_shares",
+            "docs": [
+              "YES shares held."
+            ],
+            "type": "u64"
+          },
+          {
+            "name": "no_shares",
+            "docs": [
+              "NO shares held."
+            ],
+            "type": "u64"
+          },
+          {
+            "name": "claimed",
+            "docs": [
+              "True once the winning side has been claimed."
+            ],
+            "type": "bool"
+          },
+          {
+            "name": "bump",
+            "docs": [
+              "PDA bump."
+            ],
+            "type": "u8"
+          }
+        ]
+      }
+    },
+    {
+      "name": "PositionClosed",
+      "docs": [
+        "Emitted (and audit-logged) when a settled position is closed and",
+        "its rent returned to the owner (L8)."
+      ],
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "market",
+            "type": "pubkey"
+          },
+          {
+            "name": "owner",
+            "type": "pubkey"
+          },
+          {
+            "name": "amount",
+            "type": "u64"
+          },
+          {
+            "name": "seq",
+            "type": "u64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "Refunded",
+      "docs": [
+        "Emitted (and audit-logged) when a buyer is refunded from a market",
+        "that never resolved, after the 7-day refund grace."
+      ],
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "market",
+            "type": "pubkey"
+          },
+          {
+            "name": "buyer",
+            "type": "pubkey"
+          },
+          {
+            "name": "amount",
+            "type": "u64"
+          },
+          {
+            "name": "seq",
+            "type": "u64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "SharesBought",
+      "docs": [
+        "Emitted (and audit-logged) on every buy."
+      ],
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "market",
+            "type": "pubkey"
+          },
+          {
+            "name": "buyer",
+            "type": "pubkey"
+          },
+          {
+            "name": "side",
+            "type": "u8"
+          },
+          {
+            "name": "amount",
+            "type": "u64"
+          },
+          {
+            "name": "fee",
+            "type": "u64"
+          },
+          {
+            "name": "shares",
+            "type": "u64"
+          },
+          {
+            "name": "seq",
+            "type": "u64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "Side",
+      "docs": [
+        "Which side of a binary market a share is on."
+      ],
+      "type": {
+        "kind": "enum",
+        "variants": [
+          {
+            "name": "Yes"
+          },
+          {
+            "name": "No"
+          }
+        ]
+      }
+    },
+    {
+      "name": "StaleClaimsSwept",
+      "docs": [
+        "Emitted (and audit-logged) when the authority sweeps unclaimed",
+        "winnings after the claim deadline."
+      ],
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "market",
+            "type": "pubkey"
+          },
+          {
+            "name": "authority",
+            "type": "pubkey"
+          },
+          {
+            "name": "winner",
+            "type": "u8"
+          },
+          {
+            "name": "amount",
+            "type": "u64"
+          },
+          {
+            "name": "seq",
+            "type": "u64"
+          }
+        ]
+      }
+    }
+  ],
+  "constants": [
+    {
+      "name": "AUDIT_LOG_PAGE_SEED",
+      "docs": [
+        "Seed for extra audit-log page PDAs: [\"audit_log_page\", market, page_index].",
+        "Page 0 is the legacy [\"audit_log\", market] account created by",
+        "`create_market`; pages >= 1 use this seed. See `audit.rs`."
+      ],
+      "type": "bytes",
+      "value": "[97, 117, 100, 105, 116, 95, 108, 111, 103, 95, 112, 97, 103, 101]"
+    },
+    {
+      "name": "AUDIT_LOG_SEED",
+      "docs": [
+        "Seed for the AuditLog PDA: [\"audit_log\", market]."
+      ],
+      "type": "bytes",
+      "value": "[97, 117, 100, 105, 116, 95, 108, 111, 103]"
+    },
+    {
+      "name": "AUTHORITY_PROPOSAL_SEED",
+      "docs": [
+        "Seed for the AuthorityProposal PDA: [\"authority_proposal\", market].",
+        "",
+        "M3 (self-audit #2): single-step `transfer_authority` is gone —",
+        "a typo'd or lost new key irreversibly locked fees + sweeps.",
+        "Rotation is now two-step: `propose_authority` (current effective",
+        "authority) writes the proposal, `accept_authority` (the proposed",
+        "key signing) applies it and closes this account. The proposal",
+        "lives in its own PDA so `AuthorityRecord` keeps its exact 73-byte",
+        "layout and every live record keeps deserializing."
+      ],
+      "type": "bytes",
+      "value": "[97, 117, 116, 104, 111, 114, 105, 116, 121, 95, 112, 114, 111, 112, 111, 115, 97, 108]"
+    },
+    {
+      "name": "AUTHORITY_RECORD_SEED",
+      "docs": [
+        "Seed for the AuthorityRecord PDA: [\"authority_record\", market].",
+        "",
+        "M11: `Market.authority` can never change — it is part of the",
+        "Market PDA seeds, so mutating it would make every later",
+        "instruction fail its PDA check and brick the market. Authority",
+        "rotation therefore lives in this separate PDA: when it exists,",
+        "its `authority` field is the effective authority and gates",
+        "collect_fees / sweep_no_winner / sync_paid_out /",
+        "sweep_stale_claims; when it does not exist, `Market.authority`",
+        "gates them (all markets created before rotation work unchanged)."
+      ],
+      "type": "bytes",
+      "value": "[97, 117, 116, 104, 111, 114, 105, 116, 121, 95, 114, 101, 99, 111, 114, 100]"
+    },
+    {
+      "name": "BTC_USD_FEED_ACCOUNT",
+      "docs": [
+        "Pyth BTC/USD price feed account on devnet (receiver shard 1).",
+        "Shard 0 is ~45h stale; shard 1 is pushed about once a minute",
+        "(verified live 2026-11-27: exponent -8, feed id e62df6c8…)."
+      ],
+      "type": "pubkey",
+      "value": "CQanas4srymHLigVyu56ynJhKZzKYJvBa45VAsTgXSvM"
+    },
+    {
+      "name": "COMPOSITE_FEED_SEED",
+      "docs": [
+        "Seed for the CompositeFeed PDA: [\"composite_feed\", market].",
+        "",
+        "#7 (composite ratio oracle): an ETH market settles on BTC/USD x",
+        "ETH/BTC because no ETH/USD push feed exists on devnet. The record",
+        "lives in its own PDA so `Market` keeps its exact layout and every",
+        "live market keeps deserializing byte-for-byte; a market with no",
+        "record resolves on its plain base feed, exactly as before."
+      ],
+      "type": "bytes",
+      "value": "[99, 111, 109, 112, 111, 115, 105, 116, 101, 95, 102, 101, 101, 100]"
+    },
+    {
+      "name": "CREATOR_SEED_NET_LAMPORTS",
+      "docs": [
+        "Net lamports the creator seeds per side: shares x share price",
+        "(10 shares x 0.01 SOL = 0.1 SOL per side, 0.2 SOL per market",
+        "before the buy fee)."
+      ],
+      "type": "u64",
+      "value": "100000000"
+    },
+    {
+      "name": "CREATOR_SEED_SHARES_PER_SIDE",
+      "docs": [
+        "Creator seed at market creation (feature C, build week Dec 2026):",
+        "every new market starts with the creator holding this many shares on",
+        "EACH side (YES and NO), so no market ever starts one-sided and a",
+        "winnerless pool cannot occur for new markets. The seed is two",
+        "ordinary buys (one per side) inside `create_market`, charged the",
+        "market's fee like any buy — see `seed_buy_gross`. The fee is",
+        "circular (the creator pays it to themselves as fee recipient and",
+        "recoups it via `collect_fees`), but keeping one uniform buy rule",
+        "means the audit log needs no new entry kind and the verified replay",
+        "code is untouched: the seed is visible in the log as two Buy",
+        "entries by the creator at seq 1 and 2."
+      ],
+      "type": "u64",
+      "value": "10"
+    },
+    {
+      "name": "ETH_BTC_FEED_ACCOUNT",
+      "docs": [
+        "Pyth ETH/BTC price feed account on devnet (receiver shard 0).",
+        "WARNING — STALE ON DEVNET: last publish 2024-05-06 (shard 1:",
+        "2024-04-22), so a composite ETH market cannot settle live today;",
+        "the program refuses with PythPriceStale until the feed recovers.",
+        "Verified live 2026-11-27/28: exponent -8, Full verification.",
+        "On mainnet the same feed id is pushed — see the #7 report for the",
+        "mainnet freshness check."
+      ],
+      "type": "pubkey",
+      "value": "5JwbqPPMNpzE2jVAdobWo6m5gkhsDhRdGBo3FYbSfmaK"
+    },
+    {
+      "name": "MARKET_SEED",
+      "docs": [
+        "Seed for the Market PDA: [\"market\", authority, market_id]."
+      ],
+      "type": "bytes",
+      "value": "[109, 97, 114, 107, 101, 116]"
+    },
+    {
+      "name": "MAX_CONF_BPS",
+      "docs": [
+        "Maximum Pyth confidence interval, in basis points of the price (5%).",
+        "Applies per leg (see read_pyth_price_with) and — F3 (Cemong) — to",
+        "the COMBINED confidence of a composite synthesis (see resolve.rs)."
+      ],
+      "type": "u64",
+      "value": "500"
+    },
+    {
+      "name": "MAX_FEE_BPS",
+      "docs": [
+        "Maximum fee a market creator can set at creation (10%)."
+      ],
+      "type": "u16",
+      "value": "1000"
+    },
+    {
+      "name": "MAX_PRICE_AGE_SECS",
+      "docs": [
+        "Maximum age of a Pyth price at resolve time, in seconds.",
+        "Devnet feeds update less often than mainnet, so this is generous."
+      ],
+      "type": "u64",
+      "value": "3600"
+    },
+    {
+      "name": "POSITION_SEED",
+      "docs": [
+        "Seed for the Position PDA: [\"position\", market, owner]."
+      ],
+      "type": "bytes",
+      "value": "[112, 111, 115, 105, 116, 105, 111, 110]"
+    },
+    {
+      "name": "PROPOSAL_EXPIRY_SECS",
+      "docs": [
+        "F4 (Cemong): an authority proposal expires 7 days after it was",
+        "made. A proposal that lives forever could be accepted months later",
+        "by a compromised proposed key; re-proposing is one transaction."
+      ],
+      "type": "i64",
+      "value": "604800"
+    },
+    {
+      "name": "PYTH_PUSH_ORACLE_PROGRAM_ID",
+      "docs": [
+        "Pyth push-oracle program — the program the price-feed accounts",
+        "are PDAs under (seeds `[shard_id as u16 LE, feed_id]`). Same",
+        "address on mainnet and devnet. Exported by",
+        "`pyth-solana-receiver-sdk` as `PYTH_PUSH_ORACLE_ID`; restated",
+        "here so the program does not depend on the SDK's feature flags",
+        "for the derivation. Verified 2026-11-28: deriving",
+        "`[shard, feed_id]` under this program reproduces all three live",
+        "devnet feed accounts (SOL shard 0, BTC shard 1, ETH/BTC shard 0)."
+      ],
+      "type": "pubkey",
+      "value": "pythWSnswVUd12oZpeFP8e9CVaEqJg25g1Vtc2biRsT"
+    },
+    {
+      "name": "PYTH_RECEIVER_PROGRAM_ID",
+      "docs": [
+        "Pyth Solana Receiver program — the owner of every price feed account.",
+        "Same address on mainnet and devnet."
+      ],
+      "type": "pubkey",
+      "value": "rec5EKMGg6MxZYaMdyBfgwp4d5rB9T1VQH5pJv5LtFJ"
+    },
+    {
+      "name": "SHARE_PRICE_LAMPORTS",
+      "docs": [
+        "One YES/NO share costs 0.01 SOL (10_000_000 lamports).",
+        "Pricing is parimutuel with a fixed share price: every share costs the",
+        "same, and winners split the whole pool (both sides, net of fees) pro-rata.",
+        "See README.md for the full pricing rule."
+      ],
+      "type": "u64",
+      "value": "10000000"
+    },
+    {
+      "name": "SOL_USD_FEED_ACCOUNT",
+      "docs": [
+        "Pyth SOL/USD price feed account on devnet (receiver shard 0).",
+        "Derived as a PDA under the push-oracle program with seeds",
+        "[shard_id as u16 LE, feed_id]; verified live on devnet 2026-11-26",
+        "(owner = receiver program, PriceUpdateV2 discriminator, feed id",
+        "ef0d8b6fda2ceba41da15d4095d1da392a0d2f8ed0c6c7bc0f4cfac8c280b56d).",
+        "NOTE: an older doc listed H6ARHf6YXhGYeQfUzQNGk6rDNnLBQKrenN712K4AQJEG",
+        "as the devnet SOL/USD feed — that address is an empty system account on",
+        "devnet and is NOT a feed account. Do not use it."
+      ],
+      "type": "pubkey",
+      "value": "7UVimffxr9ow1uXYxsr4LHAcV58mLzhmwaeKvJ1pjLiE"
+    }
+  ]
+}

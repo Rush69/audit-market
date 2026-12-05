@@ -1,0 +1,38 @@
+{
+  "feature": "C",
+  "programId": "CcWqqUbEEiVEjFivCseF8jJHsYeZYP3AnDQsBjXdfTYs",
+  "market": "7JL13Rt86MKDCZbgF4kJmHbFyTXtFoPudj7p3MHthkFt",
+  "marketId": "1796101815690375",
+  "creator": "33XuGYTWfnzJgC8wrdKLAV26bRz8z9D8w9AEzNFryEnU",
+  "buyerA": "BSoDvXr8ktA4986hTFDKiwktVuC9DB23pfXj5fbgWbR1",
+  "buyerB": "AHcX3QaKTSFyEhK3Yc4NxczBuqpGSmGJKcQAva8oNdcD",
+  "winnerSide": "A (YES)",
+  "signatures": {
+    "claimWinner": "52Bv5qRjkYsYbK4DG12zG5o5tm5wupZ7YYZFHnFWZtEmnPvrJJjbg4ExeeBm3YC2o3Y3pLVu5W1CCe3i2D53Wv9Z",
+    "claimCreatorSeed": "2UeW559oMa5N3NNB15VvxsBCMMvufubZju6SoorvZnMv3H5uYL2t3sBq9EcndxaSNqivxSXu7sFw8go1tZnJSzZh",
+    "collectFees": "4kmtYBthKHrgpcq1NnREpPD4sXuYkNdZoTQUopF33s9FXtgTMqWdzPoGvKufzMREFmncNMV4te98U9rcDLqUFKDb"
+  },
+  "note": "create/buy/resolve signatures from the first run were lost to a runtime restart; the market state above (seed 10/10, pools, fees, resolvedYes, log kinds) was re-verified on-chain before the finish run. See the report for the recovered create/resolve signatures.",
+  "verified": {
+    "seedShares": "10 YES + 10 NO",
+    "seedPoolsLamports": "100000000 / 100000000",
+    "seedFeesLamports": 2020202,
+    "distributableLamports": 2180000000,
+    "winnerClaimLamports": 1980000000,
+    "creatorSeedClaimLamports": 200000000,
+    "feesCollectedLamports": 22020202,
+    "finalLogKinds": [
+      0,
+      1,
+      1,
+      1,
+      1,
+      2,
+      3,
+      3,
+      4
+    ],
+    "replayIdentityGrossLamports": 2202020202
+  },
+  "explorer": "https://explorer.solana.com/address/7JL13Rt86MKDCZbgF4kJmHbFyTXtFoPudj7p3MHthkFt?cluster=devnet"
+}
