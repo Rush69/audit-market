@@ -184,17 +184,17 @@ mint (e.g. devnet USDC) instead of native SOL; the program structure
   effective authority), `AuthorityProposal` (two-step rotation),
   `CompositeFeed` (73 B, seeds `["composite_feed", market]`).
 
-## Status (2026-11-29)
+## Status (2026-12-05)
 
-- `anchor build` green. **Tests: 65/65 pass** (`cargo test`, LiteSVM,
+- `anchor build` green. **Tests: 70/70 pass** (`cargo test`, LiteSVM,
   no network) — incl. the audit-#3 round (ceiling-division confidence
   bound, canonical-feed pin at creation, sweep clamp, stored-owner
   claim check, base-leg freshness at composite init, append-entry
   cross-check).
 - **Deployed + live on devnet** (program ID above). The deployed binary
-  is byte-verified on-chain (F1–F6 round; the audit-#3 program fixes are
-  built + tested but ship with the C-feature upgrade in build week).
-  **28 markets on devnet, all reconcile** (`client/check-all-markets.ts`:
+  is byte-verified on-chain (F1–F6 round) and includes the C-feature
+  upgrade (creator seeds both sides) + audit-#3 fixes, deployed Dec 1.
+  **31 markets on devnet, all reconcile** (`client/check-all-markets.ts`:
   log replay + conservation + fee reconciliation).
 - **Frontend live:** https://rush69.github.io/audit-market/ (Vite +
   React, SOL/BTC demo — the ETH tab is hidden while the ETH/BTC Pyth
@@ -236,12 +236,11 @@ cd client && npm install && npm run smoke
 
 ## What remains for the Dec 1–5 build week
 
-- [ ] **C feature: creator holds shares on both sides from market
-  creation** — ships together with the pending audit-#3 program binary
-  (already built + tested, 65/65; deploys as one upgrade).
-- [ ] Demo video (≤ 3 min) + submission packaging on
-  hackathons.solana.com (closes Sun 6 Dec 04:00 WIB).
-- [ ] OrbitFlare free RPC claim on 1 Dec (hackathon perk, 7 free days).
+- [x] **C feature: creator holds shares on both sides from market
+  creation** — shipped Dec 1, live on devnet (feature-C build).
+- [x] Demo video (≤ 3 min) + submission packaging on
+  hackathons.solana.com — submitted Dec 1.
+- [x] OrbitFlare free RPC claim on 1 Dec (hackathon perk, 7 free days) — claimed Dec 1.
 - [ ] ETH composite waits on Pyth reviving the ETH/BTC feed (dead since
   2024-05-06, also stale on mainnet) — live ETH settlement is
   LiteSVM-only until then; the demo stays SOL/BTC.
