@@ -12,8 +12,8 @@ checked live on 2026-12-06, not copied from older notes.
 | Item | Value |
 |---|---|
 | Repository | https://github.com/Rush69/audit-market |
-| Source commit (frozen) | `3aee5ba3c5bba738670d0466e2eac0bf98173bd3` |
-| Live demo commit (frozen) | `d16c3dfafd1c06c7869cfdea0a4b1516f69c44bd` |
+| Source commit (frozen) | `894d21571e` (Helius key commit; includes `e197c6f` fallback code) |
+| Live demo commit (frozen) | `64ecfa05c63bf035f07a58aaf2f53b03ab744490` |
 | Live demo | https://rush69.github.io/audit-market/ |
 | Network | Solana devnet |
 
@@ -88,3 +88,18 @@ npx tsx client/check-all-markets.ts
 The submission is frozen at the commits above. This snapshot file is
 documentation only and changes no code. Any later change to the submission
 requires a new snapshot file recording the new hashes and re-run evidence.
+
+## Amendment 2026-12-06 ~00:52 WIB — Helius third RPC fallback
+
+After the live demo check (phone recording + cloud browser) showed the
+primary RPC stalling mid-session — price feed down, market list failing on
+refresh — a third RPC endpoint was added to the demo app (frontend only,
+no program change): Helius devnet, probed at startup after OrbitFlare and
+rpcpool (`App.tsx` tries OrbitFlare → rpcpool → Helius in order; the first
+one answering `getHealth` wins the session). The Helius key was pasted by
+the owner directly into `app/src/lib/constants.ts` (commit `894d21571e`)
+and is public in the repo by the same decision as the OrbitFlare key
+(devnet demo only, no funds behind it). The demo was rebuilt and
+redeployed (commit `64ecfa05`); verification re-run after the change:
+31/31 markets reconcile, IDL check passes, `tsc` + production build
+clean. Program, IDL, and all on-chain evidence above are unchanged.
