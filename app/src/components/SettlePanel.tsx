@@ -6,7 +6,26 @@ import { Spinner } from "./Skeletons";
 import type { MarketDetailState } from "../lib/useMarketDetail";
 
 /** Your position in this market + the settle actions (resolve / claim / collect fees / refund / sweep / sync). */
-export function SettlePanel({ detail, needsSync }: { detail: MarketDetailState; needsSync?: boolean }) {
+export function SettlePanel({
+  detail,
+  needsSync,
+  refundBreakdown = null,
+}: {
+  detail: MarketDetailState;
+  needsSync?: boolean;
+  /**
+   * The connected wallet's refund breakdown from the audit log
+   * (gross deposited, fee paid, net refund). Shown next to the
+   * refund button when it reconciles with the position-derived
+   * refund amount; null when the wallet has no buys in this log.
+   */
+  refundBreakdown?: {
+    grossLamports: number;
+    feeLamports: number;
+    netLamports: number;
+    shares: number;
+  } | null;
+}) {
   const { market, position, positionLoading, positionError, refreshPosition, status, ended, payout, myWinningShares, isAuthority, authorityRecordAuthority, authorityProposal, isProposedAuthority, canResolve, canClaim, canCollect, canClosePosition, canRefund, refundAmount, refundOpensAtSecs, claimDeadlineSecs, claimDeadlinePassed, noWinnerPool, canSweep, sweepAmountLamports, canSweepStale, stalePool, sweepStaleAmountLamports, unconfirmed, busy, txProgress, publicKey, doResolve, doClaim, doCollect, doRefund, doSweep, doSweepStaleClaims, doSync, doProposeAuthority, doAcceptAuthority, doCancelProposal, doClosePosition } =
     detail;
 
@@ -152,6 +171,28 @@ export function SettlePanel({ detail, needsSync }: { detail: MarketDetailState; 
 
       {status === "open" && ended && position !== null && (position.yesShares.toNumber() + position.noShares.toNumber()) > 0 && (
         <>
+          {/* Refund breakdown, replayed from the audit log (see
+              refundBreakdownFor in solana.ts): gross deposited, fee
+              paid, net refund. Shown only when the log's net
+              reconciles with the position-derived refund amount —
+              otherwise the button's figure stands alone rather than
+              showing a number the log does not support. */}
+          {refundBreakdown !== null && refundBreakdown.netLamports === refundAmount && (
+            <div className="preview" role="group" aria-label="Refund breakdown">
+              <div className="preview-row">
+                <span>You deposited (gross)</span>
+                <strong>{formatSol(refundBreakdown.grossLamports)}</strong>
+              </div>
+              <div className="preview-row">
+                <span>Fee paid ({(market.feeBps / 100).toFixed(market.feeBps % 100 === 0 ? 0 : 2)}%)</span>
+                <strong>{formatSol(refundBreakdown.feeLamports)}</strong>
+              </div>
+              <div className="preview-row preview-total">
+                <span>Net refund ({refundBreakdown.shares} shares)</span>
+                <strong>{formatSol(refundBreakdown.netLamports)}</strong>
+              </div>
+            </div>
+          )}
           <button className="action-button" disabled={!canRefund || busy !== null || unconfirmed !== null} onClick={() => void doRefund()}>
             {isRefunding ? (
               <span className="btn-content">

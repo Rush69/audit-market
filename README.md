@@ -184,6 +184,23 @@ mint (e.g. devnet USDC) instead of native SOL; the program structure
   effective authority), `AuthorityProposal` (two-step rotation),
   `CompositeFeed` (73 B, seeds `["composite_feed", market]`).
 
+### Upgrade authority policy
+
+- Upgrade authority (verified on-chain 2026-12-05, read from the
+  program's ProgramData account
+  `8a6LMy16GRBHrmmBtS4hnzCLMo8b6pjhRsk8wT3oDebs`):
+  `33XuGYTWfnzJgC8wrdKLAV26bRz8z9D8w9AEzNFryEnU` — the deployer key.
+- Devnet demo only: a single key holds the upgrade authority. There
+  is no multisig and no timelock on the demo.
+- The program is frozen for the hackathon: no upgrades are planned
+  during judging (submissions close Dec 9, 2026; judging runs through
+  Dec 15). Any future mainnet deployment would move the upgrade
+  authority to a multisig with a timelock first; revoking the upgrade
+  authority outright is on the table once the protocol is final.
+  Until then, the runtime immutability guarantees in this README
+  (locked market rules, no admin price, PDA escrow) apply to the
+  deployed program version as-is.
+
 ## Status (2026-12-05)
 
 - `anchor build` green. **Tests: 70/70 pass** (`cargo test`, LiteSVM,

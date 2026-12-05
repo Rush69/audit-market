@@ -13,6 +13,7 @@ import {
 import { rawToDollars } from "../lib/pyth";
 import { assetForFeed } from "../lib/constants";
 import { useMarketConservation } from "../lib/useMarketConservation";
+import { useActorValidationInputs } from "../lib/useActorValidation";
 import { AuditLogSkeleton } from "./Skeletons";
 
 const KIND_LABEL: Record<number, string> = {
@@ -129,6 +130,10 @@ export function AuditLog({
   // below (hooks cannot run after them); null while loading or when
   // the RPC read fails, in which case the replay runs without it.
   const conservation = useMarketConservation(market.publicKey);
+  /** Ground truth for the audit-log actor check (see solana.ts):
+   * position owners + effective authority. Null while loading —
+   * verifyAuditLog then runs its log-internal fallback checks. */
+  const actorInputs = useActorValidationInputs(market);
 
   if (!log && loading) {
     return (
@@ -172,7 +177,10 @@ export function AuditLog({
     );
   }
 
-  const verification = verifyAuditLog(market, log.entries, conservation ?? undefined);
+  const verification = verifyAuditLog(market, log.entries, {
+    ...(conservation ?? {}),
+    ...(actorInputs ?? {}),
+  });
   const entries = [...log.entries].sort((a, b) => a.seq.toNumber() - b.seq.toNumber());
 
   return (

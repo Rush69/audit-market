@@ -456,6 +456,58 @@ export async function fetchPosition(
   }
 }
 
+/**
+ * Owners of every position in a market, for the audit-log actor
+ * check in verifyAuditLog: a Buy/Claim/Refund/PositionClosed entry
+ * is only genuine when its actor owns a position in this market.
+ *
+ * One getProgramAccounts call, filtered on the Position account's
+ * `market` field (offset 40: 8-byte discriminator + 32-byte owner)
+ * and the 90-byte account size (8 + 32 + 32 + 8 + 8 + 1 + 1 incl.
+ * the bump). Throws on RPC failure — callers fall back to the
+ * log-internal actor checks instead of failing the whole badge.
+ */
+export async function fetchPositionOwners(
+  program: anchor.Program,
+  market: PublicKey
+): Promise<Set<string>> {
+  const all = await (program.account as any).position.all([
+    { memcmp: { offset: 40, bytes: market.toBase58() } },
+    { dataSize: 90 },
+  ]);
+  return new Set<string>(all.map((p: any) => (p.account.owner as PublicKey).toBase58()));
+}
+
+/**
+ * A wallet's refund breakdown from the audit log alone: gross SOL
+ * deposited across its Buy entries, the fee paid on those buys
+ * (floor(amount * feeBps / 10000) per buy, BigInt-exact like the
+ * program), and the net refund (gross − fee = shares × share
+ * price). Returns null when the wallet has no Buy entries in this
+ * log — the caller then shows no breakdown rather than a zero one.
+ * The net must equal the position-derived refund amount; callers
+ * should only display the breakdown when the two agree.
+ */
+export function refundBreakdownFor(
+  entries: AuditEntry[],
+  actor: PublicKey,
+  feeBps: number
+): { grossLamports: number; feeLamports: number; netLamports: number; shares: number } | null {
+  let gross = 0;
+  let fee = 0;
+  let shares = 0;
+  for (const e of entries) {
+    if (e.kind !== 1 || !e.actor.equals(actor)) continue;
+    const amount = e.amount.toNumber();
+    const f = Number((BigInt(amount) * BigInt(feeBps)) / 10_000n);
+    gross += amount;
+    fee += f;
+    shares += (amount - f) / SHARE_PRICE_LAMPORTS;
+  }
+  if (shares === 0) return null;
+  return { grossLamports: gross, feeLamports: fee, netLamports: gross - fee, shares };
+}
+
 /* ------------------------------------------------------------------ */
 /* Pricing math — identical to the on-chain program                    */
 /* ------------------------------------------------------------------ */
@@ -573,9 +625,9 @@ export interface LogVerification {
   /** Sequence numbers gapless 0..n-1 across pages — the log is intact. */
   seqOk: boolean;
   /** Entry structure is sound (see verifyAuditLog): kinds, sides,
-   * amounts, prices and lifecycle order all match what the program
-   * can write. False means the log was forged or corrupted, even
-   * when the aggregate sums still reconcile. */
+   * amounts, prices, lifecycle order AND each entry's actor all
+   * match what the program can write. False means the log was forged
+   * or corrupted, even when the aggregate sums still reconcile. */
   structuralOk: boolean;
   /** Human-readable structural failures, or null when sound. */
   structuralDetail: string | null;
@@ -630,7 +682,37 @@ export function verifyBadgeState(v: LogVerification): "ok" | "pending" | "bad" {
 export function verifyAuditLog(
   market: MarketAccount,
   entries: AuditEntry[],
-  opts?: { accountLamports?: number; rentLamports?: number }
+  opts?: {
+    accountLamports?: number;
+    rentLamports?: number;
+    /**
+     * Effective authority to feed the ever-authority set (below) and
+     * the no-rotation cross-check — the AuthorityRecord's authority
+     * when the market was rotated, else Market.authority. When
+     * omitted and the log contains rotations, the authority-actor
+     * checks are SKIPPED: the last rotation's incoming key is only
+     * in the record, so without it the set is incomplete and failing
+     * would false-positive on genuine logs.
+     */
+    effectiveAuthority?: PublicKey;
+    /**
+     * Owners of this market's positions (base58), from
+     * fetchPositionOwners — the CURRENT positions. When provided,
+     * Buy (1), Claim (3), Refund (7) and DustToFees (9) actors must
+     * be wallets that ever held a position: the current set plus the
+     * actors of kind-11 (PositionClosed) entries in the same log,
+     * whose accounts are gone by definition. A relabelled Buy alone
+     * is caught (the stranger is in neither set); a Buy relabelled
+     * TOGETHER with its position's kind-11 entry to the same stranger
+     * is not — that pair is self-consistent and undetectable from
+     * the log + market account alone (same class of limit as
+     * Resolve). When omitted the log-internal fallback runs instead
+     * (an actor must have bought shares earlier in the log for
+     * Claim/Refund/PositionClosed/Dust) — a relabelled Buy actor
+     * alone cannot be caught without the set.
+     */
+    positionOwners?: ReadonlySet<string>;
+  }
 ): LogVerification {
   // Order-sensitive checks run on the entries in sequence order
   // (callers pass page order, which is seq order, but never rely on it).
@@ -750,6 +832,97 @@ export function verifyAuditLog(
   let buyYesShares = 0;
   let buyNoShares = 0;
   let refundShares = 0;
+  // Actor validation (ChatGPT review, P2): the aggregates above pass
+  // on a log whose actors were relabelled, so each entry's actor is
+  // also checked against on-chain ground truth. What can be checked
+  // depends on what the caller supplied (see opts):
+  // - Create (0): actor is the market creator (Market.authority).
+  // - CollectFees (4), SweepNoWinner (5), SyncPaidOut (6),
+  //   StaleClaimSweep (8): actor must be a key that HELD the
+  //   effective authority at some point — Market.authority, any
+  //   kind-10 entry's actor, or the current record authority when
+  //   supplied. NOT a timeline check, deliberately: the program
+  //   changed what kind-10 logs in the Nov 27, 2026 upgrade.
+  //   Entries written before it log the OUTGOING authority, entries
+  //   after it the INCOMING one (current source: accept_authority
+  //   logs new_authority). Proof on live data: BG8XTucS… (rotations
+  //   17:38 UTC Nov 27) is consistent ONLY under outgoing semantics
+  //   — its kind-4 by GUAy… follows a kind-10 by 33Xu… and the
+  //   record ends at 33Xu… — while BkCkWhoa… (rotations 21:42 UTC
+  //   Nov 27) is consistent ONLY under incoming semantics. So the
+  //   log alone cannot pin the authority at a given sequence, and a
+  //   strict timeline false-fails the earlier market (found by
+  //   check-all-markets, 2026-12-05). The set check still catches
+  //   the real threat — a forged entry by a wallet that NEVER held
+  //   the role. Known limit: an entry by a FORMER authority passes
+  //   even after a rotation (it is indistinguishable from a
+  //   pre-rotation action without the upgrade instant baked in,
+  //   which would break silently on the next upgrade).
+  // - Buy (1), Claim (3), Refund (7), DustToFees (9): actor ever
+  //   held a position — opts.positionOwners (current positions)
+  //   plus the actors of kind-11 entries in this same log (closed
+  //   positions: the account is gone, so the log is the only record
+  //   they existed). PositionClosed (11) itself is NOT set-checked
+  //   — its actor is a kind-11 actor by definition, so the check
+  //   would be vacuous; the fallback below (bought earlier, at most
+  //   one close) is the real check for it. Without
+  //   opts.positionOwners the fallback below tracks per-actor buys
+  //   from the log itself (a Claim/Refund/Close/Dust actor must
+  //   have bought shares earlier in the log, at most once per
+  //   action, and a Refund must pay exactly that actor's shares ×
+  //   share price).
+  // - Resolve (2): NOT validated. The actor is the transaction
+  //   signer, which the program does not store in the log entry —
+  //   only the on-chain transaction itself (or its Anchor event)
+  //   names the resolver. Checking it would need one RPC fetch per
+  //   Resolve entry; a single Resolve per market makes that poor
+  //   value, so the check is deliberately omitted, not forgotten.
+  // - AuthorityTransferred (10): NOT validated as an actor — under
+  //   the two logging semantics its actor is the incoming authority
+  //   or the outgoing one, and the log does not say which binary
+  //   wrote it. A set check would be vacuous anyway (the set is
+  //   built from kind-10 actors). What the log DOES pin is that a
+  //   rotation happened at that sequence — and the no-rotation
+  //   cross-check below catches a record that claims a rotation
+  //   the log never shows.
+  // Keys that ever held the effective authority, for the kinds
+  // 4/5/6/8 check: Market.authority (the initial authority, in the
+  // PDA seeds, never changes) + every kind-10 actor in this log
+  // (each rotation's incoming key under new semantics, outgoing key
+  // under old semantics — either way a key that held the role) +
+  // the current record authority when supplied (the last rotation's
+  // incoming key under old semantics is ONLY in the record). The
+  // set is complete when the record is supplied; without it and
+  // with rotations present it may miss the last incoming key, so
+  // the check is skipped then (see opts) rather than false-failing.
+  const rotationActors = new Set(
+    ordered.filter((e) => e.kind === 10).map((e) => e.actor.toBase58())
+  );
+  const hasRotation = rotationActors.size > 0;
+  const everAuthorities: ReadonlySet<string> | undefined =
+    hasRotation && !opts?.effectiveAuthority
+      ? undefined
+      : new Set([
+          market.authority.toBase58(),
+          ...rotationActors,
+          ...(opts?.effectiveAuthority ? [opts.effectiveAuthority.toBase58()] : []),
+        ]);
+  const boughtByActor = new Map<string, { yes: number; no: number }>();
+  const claimedActors = new Set<string>();
+  const refundedActors = new Set<string>();
+  const closedActors = new Set<string>();
+  // Wallets that ever held a position in this market, for the
+  // set check: current positions plus closed ones (kind-11 actors
+  // in this log — their accounts are gone, so the log is the only
+  // record). Computed up front because a kind-11 entry comes AFTER
+  // the Buy/Claim entries it legitimises.
+  const closedPositionActors = new Set(
+    ordered.filter((e) => e.kind === 11).map((e) => e.actor.toBase58())
+  );
+  const knownOwners: ReadonlySet<string> | undefined = opts?.positionOwners
+    ? new Set([...opts.positionOwners, ...closedPositionActors])
+    : undefined;
+  const actorKey = (e: AuditEntry) => e.actor.toBase58();
   for (const e of ordered) {
     const seq = e.seq.toNumber();
     const amount = e.amount.toNumber();
@@ -795,6 +968,52 @@ export function verifyAuditLog(
     }
     if (e.kind === 7 && amount % SHARE_PRICE_LAMPORTS !== 0)
       fail(`${tag} (Refund) of ${amount} lamports is not a whole number of shares`);
+    // Actor checks (see the comment above the loop). Always-on
+    // log-internal rules first: a Claim/Refund/Close/Dust actor must
+    // have bought shares earlier in the log, at most once per
+    // action, and a Refund must pay exactly that actor's shares ×
+    // share price. On top of that, when the caller supplied
+    // positionOwners, Buy/Claim/Refund/Dust actors must have ever
+    // held a position (current set + closed positions from this
+    // log) — that is the check that catches a relabelled Buy,
+    // which the log alone cannot see (the Buy creates the
+    // position). PositionClosed is NOT set-checked (see above).
+    const who = actorKey(e);
+    if (e.kind === 0 && !e.actor.equals(market.authority))
+      fail(`${tag} (Create) actor ${shortKey(e.actor)} is not the market creator`);
+    if (everAuthorities && [4, 5, 6, 8].includes(e.kind) && !everAuthorities.has(who))
+      fail(`${tag} actor ${shortKey(e.actor)} never held this market's authority`);
+    if (knownOwners && [1, 3, 7, 9].includes(e.kind) && !knownOwners.has(who))
+      fail(`${tag} actor ${shortKey(e.actor)} never held a position in this market`);
+    const bought = boughtByActor.get(who);
+    const boughtTotal = (bought?.yes ?? 0) + (bought?.no ?? 0);
+    if (e.kind === 3) {
+      const winning =
+        resolveSide === 1 ? (bought?.yes ?? 0) : resolveSide === 2 ? (bought?.no ?? 0) : 0;
+      if (resolveSide !== null && winning <= 0)
+        fail(`${tag} (Claim) actor ${shortKey(e.actor)} holds no winning-side shares bought earlier in the log`);
+      if (claimedActors.has(who))
+        fail(`${tag} (Claim) actor ${shortKey(e.actor)} already claimed earlier in the log`);
+      claimedActors.add(who);
+    }
+    if (e.kind === 7) {
+      if (boughtTotal <= 0)
+        fail(`${tag} (Refund) actor ${shortKey(e.actor)} bought no shares earlier in the log`);
+      if (refundedActors.has(who))
+        fail(`${tag} (Refund) actor ${shortKey(e.actor)} already refunded earlier in the log`);
+      if (amount !== boughtTotal * SHARE_PRICE_LAMPORTS)
+        fail(`${tag} (Refund) of ${amount} lamports does not equal the actor's ${boughtTotal} bought shares × share price`);
+      refundedActors.add(who);
+    }
+    if (e.kind === 9 && !claimedActors.has(who))
+      fail(`${tag} (dust) actor ${shortKey(e.actor)} claimed nothing earlier in the log`);
+    if (e.kind === 11) {
+      if (boughtTotal <= 0)
+        fail(`${tag} (PositionClosed) actor ${shortKey(e.actor)} bought no shares earlier in the log`);
+      if (closedActors.has(who))
+        fail(`${tag} (PositionClosed) actor ${shortKey(e.actor)} already closed a position earlier in the log`);
+      closedActors.add(who);
+    }
     // Buy whole-share check (same formula as buy.rs, BigInt-exact):
     // net = amount − floor(amount·feeBps/10000) must be an exact
     // multiple of the share price.
@@ -807,6 +1026,14 @@ export function verifyAuditLog(
         buyYesShares += net / SHARE_PRICE_LAMPORTS;
       } else if (e.side === 2) {
         buyNoShares += net / SHARE_PRICE_LAMPORTS;
+      }
+      // Actor fallback bookkeeping (see above): record this actor's
+      // bought shares for the later Claim/Refund/Close checks.
+      if (net % SHARE_PRICE_LAMPORTS === 0) {
+        const tally = boughtByActor.get(who) ?? { yes: 0, no: 0 };
+        if (e.side === 1) tally.yes += net / SHARE_PRICE_LAMPORTS;
+        else if (e.side === 2) tally.no += net / SHARE_PRICE_LAMPORTS;
+        boughtByActor.set(who, tally);
       }
     }
     if (e.kind === 7) refundShares += amount / SHARE_PRICE_LAMPORTS;
@@ -847,6 +1074,18 @@ export function verifyAuditLog(
         `log buys (${buyYesShares} YES / ${buyNoShares} NO shares) do not match the market's ${market.totalYesShares.toNumber()} YES / ${market.totalNoShares.toNumber()} NO shares`
       );
   }
+  // No-rotation cross-check: when the log shows no rotation, the
+  // record (when supplied) must still name Market.authority — the
+  // record is only written by accept_authority, which always logs
+  // a kind-10, so a record naming another key with no rotation in
+  // the log means the log is missing entries (or the caller passed
+  // the wrong market's record). With rotations present there is no
+  // sound cross-check: under old semantics the record names the
+  // last rotation's incoming key, which the log never shows.
+  if (!hasRotation && opts?.effectiveAuthority && !opts.effectiveAuthority.equals(market.authority))
+    fail(
+      `log shows no authority rotation but the on-chain record names ${shortKey(opts.effectiveAuthority)} instead of the market creator ${shortKey(market.authority)} — a rotation entry is missing`
+    );
   const structuralOk = structuralFailures.length === 0;
   const structuralDetail = structuralOk ? null : structuralFailures.join("; ");
   const ok = replayOk && structuralOk && conservationOk !== false;

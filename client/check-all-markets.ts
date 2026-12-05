@@ -21,6 +21,17 @@
  *     Rent comes from the live sysvar via each account's real data
  *     length — never a hardcoded number (devnet rent runs ~27%
  *     below LiteSVM's).
+ *   ACTOR validation (ChatGPT review, P2): each entry's actor is
+ *     checked against on-chain ground truth — Create vs the market
+ *     creator, CollectFees/Sweep/Sync/StaleSweep vs the keys that
+ *     ever held the authority (Market.authority + kind-10 actors +
+ *     the current record authority; a strict timeline is WRONG —
+ *     the Nov 27 upgrade changed what kind-10 logs, see
+ *     verifyAuditLog), Buy/Claim/Refund/Dust vs the wallets that
+ *     ever held a position (current positions + kind-11 closed
+ *     positions from the log). A failed position/authority read
+ *     falls back to the verifier's log-internal actor checks
+ *     instead of failing the market.
  *
  * Exits non-zero if any market fails. Read-only (no keypair needed).
  *
@@ -39,7 +50,12 @@ import { Connection, PublicKey } from "@solana/web3.js";
 import * as fs from "fs";
 import * as path from "path";
 import { fetchPagedLog } from "./paged-log";
-import { verifyAuditLog, type MarketAccount } from "../app/src/lib/solana";
+import {
+  fetchAuthorityRecord,
+  fetchPositionOwners,
+  verifyAuditLog,
+  type MarketAccount,
+} from "../app/src/lib/solana";
 
 const RPC_URL = process.env.RPC_URL ?? "https://api.devnet.solana.com";
 
@@ -118,10 +134,46 @@ async function main() {
       totalPaidOut: a.totalPaidOut,
       claimedWinningShares: a.claimedWinningShares,
     };
+    // Actor-validation ground truth (ChatGPT review, P2): the
+    // market's current position owners and its effective authority.
+    // A failed read omits that input — the verifier then runs its
+    // log-internal fallback checks instead of failing the market
+    // for a read it could not make.
+    let positionOwners: Set<string> | undefined;
+    let effectiveAuthority: PublicKey | undefined;
+    try {
+      positionOwners = await fetchPositionOwners(program, m.publicKey);
+    } catch {
+      positionOwners = undefined;
+    }
+    try {
+      const rec = await fetchAuthorityRecord(program, m.publicKey);
+      effectiveAuthority = rec ? rec.authority : a.authority;
+    } catch {
+      effectiveAuthority = undefined;
+    }
+    const actorInputs =
+      positionOwners !== undefined && effectiveAuthority !== undefined
+        ? "full"
+        : positionOwners !== undefined
+          ? "no-auth"
+          : effectiveAuthority !== undefined
+            ? "no-pos"
+            : "fallback";
     const verification = verifyAuditLog(
       marketAccount,
       paged.entries,
-      info ? { accountLamports: info.lamports, rentLamports: rent } : undefined
+      info
+        ? {
+            accountLamports: info.lamports,
+            rentLamports: rent,
+            effectiveAuthority,
+            positionOwners,
+          }
+        : {
+            effectiveAuthority,
+            positionOwners,
+          }
     );
     grossBuys = verification.grossBuys;
     feesAccrued = verification.feesAccrued;
@@ -155,7 +207,7 @@ async function main() {
       `${verdict} ${key} id=${a.marketId.toString()} entries=${paged.entries.length} pages=${paged.pageCount} ` +
       `gross=${grossBuys} pools=${pools} feesHeld=${feesHeld} paidOut=${paidOutOnChain} feesWithdrawn=${feesWithdrawn} seqOk=${seqOk} ` +
       `lamports=${lamports} rent=${rent} conserv=${conservOk ? "OK" : `FAIL(delta=${conservDelta})`} ` +
-      `feeBps=${a.feeBps} fee=${feeOk ? "OK" : "FAIL"}`
+      `feeBps=${a.feeBps} fee=${feeOk ? "OK" : "FAIL"} actors=${actorInputs}`
     );
     if (!ok) {
       console.log(

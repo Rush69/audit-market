@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { HeroCard } from "./HeroCard";
 import { PriceChart, type ProbPoint } from "./PriceChart";
 import { BuyPanel } from "./BuyPanel";
@@ -7,8 +7,9 @@ import { MarketOverview } from "./MarketOverview";
 import { RecentActivity } from "./RecentActivity";
 import { useMarketDetail } from "../lib/useMarketDetail";
 import { useMarketConservation } from "../lib/useMarketConservation";
+import { useActorValidationInputs } from "../lib/useActorValidation";
 import { marketStats } from "../lib/marketStats";
-import { txExplorerUrl, verifyAuditLog } from "../lib/solana";
+import { refundBreakdownFor, txExplorerUrl, verifyAuditLog } from "../lib/solana";
 import type { PricePoint } from "../lib/usePriceHistory";
 import type { AuditLogAccount, MarketAccount } from "../lib/solana";
 
@@ -75,12 +76,31 @@ export function DashboardView({
   // verification everywhere. Null while loading — the replay runs
   // without the conservation leg until the balance arrives.
   const conservation = useMarketConservation(market.publicKey);
+  /** Ground truth for the audit-log actor check (see solana.ts):
+   * position owners + effective authority. Null while loading —
+   * verifyAuditLog then runs its log-internal fallback checks. */
+  const actorInputs = useActorValidationInputs(market);
+  /** The connected wallet's refund breakdown from the audit log
+   * (gross deposited, fee paid, net refund), shown next to the
+   * refund button. Null when the wallet has no buys in this log. */
+  const refundBreakdown = useMemo(
+    () =>
+      detail.publicKey && log
+        ? refundBreakdownFor(log.entries, detail.publicKey, market.feeBps)
+        : null,
+    [detail.publicKey, log, market.feeBps]
+  );
 
   // H4: offer the one-off payout sync only when the log is intact and
   // ordered but its payout total diverges from the market account —
   // exactly what sync_paid_out repairs. On a correctly recorded market
   // this never appears (sync would error NothingToSync).
-  const verification = log ? verifyAuditLog(market, log.entries, conservation ?? undefined) : null;
+  const verification = log
+    ? verifyAuditLog(market, log.entries, {
+        ...(conservation ?? {}),
+        ...(actorInputs ?? {}),
+      })
+    : null;
   const needsSync =
     detail.isAuthority &&
     verification !== null &&
@@ -135,7 +155,7 @@ export function DashboardView({
         />
         <div className="dash-side">
           <BuyPanel detail={detail} />
-          <SettlePanel detail={detail} needsSync={needsSync} />
+          <SettlePanel detail={detail} needsSync={needsSync} refundBreakdown={refundBreakdown} />
         </div>
       </div>
 
