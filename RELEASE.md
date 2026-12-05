@@ -12,8 +12,8 @@ checked live on 2026-12-06, not copied from older notes.
 | Item | Value |
 |---|---|
 | Repository | https://github.com/Rush69/audit-market |
-| Source commit (frozen) | `894d21571e` (Helius key commit; includes `e197c6f` fallback code) |
-| Live demo commit (frozen) | `64ecfa05c63bf035f07a58aaf2f53b03ab744490` |
+| Source commit (frozen) | `bc425fd06d5d2144669a28eee76b2dd86dda166c` (mid-session RPC failover + toast auto-clear) |
+| Live demo commit (frozen) | `4b62345fbb7f54a13e4b163fec3c996ac7a6b3d0` |
 | Live demo | https://rush69.github.io/audit-market/ |
 | Network | Solana devnet |
 
@@ -88,6 +88,29 @@ npx tsx client/check-all-markets.ts
 The submission is frozen at the commits above. This snapshot file is
 documentation only and changes no code. Any later change to the submission
 requires a new snapshot file recording the new hashes and re-run evidence.
+
+## Amendment 2026-12-06 ~01:15 WIB — mid-session RPC failover + toast auto-clear
+
+Live phone testing showed the demo still stalling intermittently even
+with three RPC endpoints: the app pinned ONE endpoint for the whole
+session (chosen by the startup probe), so a mid-session stutter on
+that endpoint failed every read until reload, and the Retry buttons
+only re-tried the same endpoint. Also the error toasts stayed visible
+for up to 12 s after the underlying reads had recovered.
+
+Fix (frontend only, no program change): a shared failover mechanism
+(`app/src/lib/rpcFailover.ts`) — when a price or market-list read
+fails, the session re-probes the endpoint chain (OrbitFlare → rpcpool
+→ Helius) and switches to the first healthy one; the switch creates a
+new Connection, so every hook re-reads on the new endpoint. Guardrails:
+at most one switch per 30 s, one re-probe in flight, and if no other
+endpoint is healthy the session stays put. Error toasts are now
+dismissed as soon as the matching read succeeds (price toast on price
+recovery, markets toast on market-load success, balance toast on
+balance recovery). Re-verified after the change: `tsc` + production
+build clean, 31/31 markets reconcile, IDL check passes. Program, IDL,
+and all on-chain evidence above are unchanged. Frozen commits updated
+above (source `bc425fd0`, demo `4b62345f`).
 
 ## Amendment 2026-12-06 ~00:52 WIB — Helius third RPC fallback
 
