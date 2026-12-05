@@ -20,7 +20,10 @@ export interface Toast {
 
 interface ToastApi {
   toasts: Toast[];
-  push: (toast: Omit<Toast, "id">) => void;
+  /** Pushes a toast and returns its id, so the caller can dismiss it
+   * early (e.g. an error toast cleared as soon as the next poll
+   * succeeds, instead of lingering until its 12 s auto-dismiss). */
+  push: (toast: Omit<Toast, "id">) => number;
   dismiss: (id: number) => void;
 }
 
@@ -41,10 +44,11 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const push = useCallback(
-    (toast: Omit<Toast, "id">) => {
+    (toast: Omit<Toast, "id">): number => {
       const id = nextId.current++;
       setToasts((t) => [...t.slice(-3), { ...toast, id }]);
       window.setTimeout(() => dismiss(id), toast.kind === "error" ? 12000 : 8000);
+      return id;
     },
     [dismiss]
   );

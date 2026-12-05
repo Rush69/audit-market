@@ -21,6 +21,7 @@ import { useMarkets } from "./lib/useMarkets";
 import { usePriceHistory } from "./lib/usePriceHistory";
 import { describeError } from "./lib/errors";
 import { PROGRAM_ID, RPC_URL, RPC_FALLBACK_URL, RPC_HELIUS_URL, SOL_USD_FEED, assetForMarket } from "./lib/constants";
+import { findHealthyEndpoint, probeEndpoint, RpcFailoverContext } from "./lib/rpcFailover";
 import { isEnded, marketExplorerUrl, statusOf, type MarketAccount } from "./lib/solana";
 
 /**
@@ -256,41 +257,47 @@ function WalletProviders() {
   /**
    * L12: session-level RPC failover. The primary endpoint is probed
    * once at startup (getHealth, 5 s timeout); if it fails, the whole
-   * session runs on the fallback (devnet.rpcpool.com — the only
-   * public no-key endpoint that passed the 2026-11-28 probe). The
-   * primary is never replaced as the default — a healthy primary
-   * stays primary. Limitation: NO mid-session failover — if the
-   * primary dies after startup, the app keeps using it until the
-   * page is reloaded (a fresh probe then picks the fallback).
+   * session runs on the next healthy endpoint in the chain
+   * (OrbitFlare → rpcpool → Helius). The primary is never replaced
+   * as the default — a healthy primary stays primary.
+   *
+   * Mid-session failover (2026-12-06): if the pinned endpoint
+   * stutters mid-session, a failing data read calls reportFailure()
+   * (via RpcFailoverContext), which re-probes the chain and switches
+   * the session to the first healthy endpoint. The switch creates a
+   * new Connection, so every hook re-reads on the new endpoint.
+   * Guardrails: at most one switch per 30 s, one re-probe in flight,
+   * and if no other endpoint is healthy the session stays put.
    */
   const [endpoint, setEndpoint] = useState(RPC_URL);
+  const endpointRef = useRef(endpoint);
+  endpointRef.current = endpoint;
+  /** Last mid-session switch, ms since epoch — the 30 s cooldown. */
+  const lastFailoverAt = useRef(0);
+  const failoverInFlight = useRef(false);
+  const reportFailure = useCallback(() => {
+    const now = Date.now();
+    if (now - lastFailoverAt.current < 30000) return;
+    if (failoverInFlight.current) return;
+    failoverInFlight.current = true;
+    lastFailoverAt.current = now;
+    void findHealthyEndpoint(endpointRef.current)
+      .then((url) => {
+        if (url !== null) setEndpoint(url);
+      })
+      .finally(() => {
+        failoverInFlight.current = false;
+      });
+  }, []);
+  const failoverApi = useMemo(() => ({ reportFailure }), [reportFailure]);
   useEffect(() => {
     let cancelled = false;
-    const probe = async (url: string): Promise<boolean> => {
-      const ctrl = new AbortController();
-      const timer = window.setTimeout(() => ctrl.abort(), 5000);
-      try {
-        const r = await fetch(url, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "getHealth" }),
-          signal: ctrl.signal,
-        });
-        if (!r.ok) return false;
-        const j = await r.json();
-        return !j.error;
-      } catch {
-        return false;
-      } finally {
-        window.clearTimeout(timer);
-      }
-    };
     // Try endpoints in order: primary, fallback, Helius. The first
     // one that answers getHealth wins; the session runs on it.
     (async () => {
-      if (await probe(RPC_URL)) return;
+      if (await probeEndpoint(RPC_URL)) return;
       if (cancelled) return;
-      if (await probe(RPC_FALLBACK_URL)) {
+      if (await probeEndpoint(RPC_FALLBACK_URL)) {
         if (!cancelled) setEndpoint(RPC_FALLBACK_URL);
         return;
       }
@@ -320,12 +327,14 @@ function WalletProviders() {
   );
 
   return (
-    <ConnectionProvider endpoint={endpoint}>
-      <WalletProvider wallets={wallets} autoConnect onError={onError}>
-        <WalletModalProvider>
-          <AppContent />
-        </WalletModalProvider>
-      </WalletProvider>
-    </ConnectionProvider>
+    <RpcFailoverContext.Provider value={failoverApi}>
+      <ConnectionProvider endpoint={endpoint}>
+        <WalletProvider wallets={wallets} autoConnect onError={onError}>
+          <WalletModalProvider>
+            <AppContent />
+          </WalletModalProvider>
+        </WalletProvider>
+      </ConnectionProvider>
+    </RpcFailoverContext.Provider>
   );
 }

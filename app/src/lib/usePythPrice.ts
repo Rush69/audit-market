@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useConnection } from "@solana/wallet-adapter-react";
 import type { PublicKey } from "@solana/web3.js";
 import { readCompositePythPriceWithLegs, readPythPrice, type PythPrice } from "./pyth";
+import { useRpcFailover } from "./rpcFailover";
 import { SOL_USD_FEED } from "./constants";
 
 export interface PythState {
@@ -40,6 +41,7 @@ export function usePythPrice(
   quoteFeed: PublicKey | null = null
 ): PythState {
   const { connection } = useConnection();
+  const { reportFailure } = useRpcFailover();
   const [state, setState] = useState<Omit<PythState, "refresh">>({
     price: null,
     loading: true,
@@ -103,6 +105,10 @@ export function usePythPrice(
         setState({ price, loading: false, error: null, updatedAt: Date.now(), legs: null });
       } catch (e) {
         if (!mounted.current || genRef.current !== gen) return;
+        // The read failed on the current endpoint — re-probe the
+        // chain (cooldown-gated) and switch if another endpoint is
+        // healthy. The next poll then reads on the new endpoint.
+        reportFailure();
         setState((s) => ({
           ...s,
           loading: false,

@@ -27,38 +27,55 @@ export function TopBar({
   const bal = useWalletBalance();
   const balance = bal.balance;
   const [netOpen, setNetOpen] = useState(false);
-  const { push } = useToasts();
+  const { push, dismiss } = useToasts();
   /** Track the last error already toasted, so the 5s price poll and the
    * 15s balance poll never spam the same outage. */
   const toastedPriceError = useRef<string | null>(null);
   const toastedBalanceError = useRef<string | null>(null);
+  /** Ids of the price/balance error toasts, so a recovery dismisses
+   * them at once instead of leaving them up until the 12 s
+   * auto-dismiss. Null when no such toast is up. */
+  const toastedPriceToastId = useRef<number | null>(null);
+  const toastedBalanceToastId = useRef<number | null>(null);
 
   useEffect(() => {
     if (pyth.error && toastedPriceError.current !== pyth.error) {
       toastedPriceError.current = pyth.error;
       const info = describeError(new Error(pyth.error));
-      push({
+      toastedPriceToastId.current = push({
         kind: "error",
         title: "Price feed unavailable",
         message: `${info.message} Showing the last known price until the feed comes back.`,
         action: { label: "Retry", onClick: () => pyth.refresh() },
       });
     }
-    if (!pyth.error) toastedPriceError.current = null;
-  }, [pyth.error, pyth, push]);
+    if (!pyth.error) {
+      toastedPriceError.current = null;
+      if (toastedPriceToastId.current !== null) {
+        dismiss(toastedPriceToastId.current);
+        toastedPriceToastId.current = null;
+      }
+    }
+  }, [pyth.error, pyth, push, dismiss]);
 
   useEffect(() => {
     if (bal.error && toastedBalanceError.current !== bal.error) {
       toastedBalanceError.current = bal.error;
-      push({
+      toastedBalanceToastId.current = push({
         kind: "error",
         title: "Could not read your balance",
         message: bal.error,
         action: { label: "Retry", onClick: () => bal.refresh() },
       });
     }
-    if (!bal.error) toastedBalanceError.current = null;
-  }, [bal.error, bal, push]);
+    if (!bal.error) {
+      toastedBalanceError.current = null;
+      if (toastedBalanceToastId.current !== null) {
+        dismiss(toastedBalanceToastId.current);
+        toastedBalanceToastId.current = null;
+      }
+    }
+  }, [bal.error, bal, push, dismiss]);
 
   // M6: "fresh" follows each asset's real publish cadence (SOL ~120 s,
   // BTC ~300 s) — the program's 3600 s settle window would keep a

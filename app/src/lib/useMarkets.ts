@@ -11,6 +11,7 @@ import {
 } from "./solana";
 import { describeError } from "./errors";
 import { useToasts } from "./toast";
+import { useRpcFailover } from "./rpcFailover";
 
 export interface MarketsState {
   markets: MarketAccount[];
@@ -30,7 +31,8 @@ export interface MarketsState {
 /** All on-chain markets + their audit logs, refreshed every 15s. */
 export function useMarkets(pollMs = 15000): MarketsState {
   const { connection } = useConnection();
-  const { push } = useToasts();
+  const { push, dismiss } = useToasts();
+  const { reportFailure } = useRpcFailover();
   const [markets, setMarkets] = useState<MarketAccount[]>([]);
   const [logs, setLogs] = useState<Map<string, AuditLogAccount>>(new Map());
   const [logErrors, setLogErrors] = useState<Map<string, string>>(new Map());
@@ -42,6 +44,10 @@ export function useMarkets(pollMs = 15000): MarketsState {
   /** Last markets-load error we already toasted about — background polls
    * must not re-toast the same outage every 15s. */
   const toastedError = useRef<string | null>(null);
+  /** Id of the markets-load error toast, so a later successful load can
+   * dismiss it at once instead of leaving it up until its 12 s
+   * auto-dismiss. Null when no such toast is up. */
+  const toastedErrorId = useRef<number | null>(null);
   /** L11: true while a load is in flight — the 15 s poll skips its
    * tick instead of stacking a second load on a slow RPC. */
   const loadInFlight = useRef(false);
@@ -128,6 +134,12 @@ export function useMarkets(pollMs = 15000): MarketsState {
       setMarkets(ms);
       setError(null);
       toastedError.current = null;
+      // The load recovered — clear the error toast at once, if it is
+      // still up. (Dismissing an already auto-dismissed id is a no-op.)
+      if (toastedErrorId.current !== null) {
+        dismiss(toastedErrorId.current);
+        toastedErrorId.current = null;
+      }
       // Fetch audit logs for every market (small: ~9 markets on devnet).
       setStage("Loading audit logs…");
       const entries = await Promise.all(
@@ -149,10 +161,16 @@ export function useMarkets(pollMs = 15000): MarketsState {
       if (!mounted.current || loadGen.current !== gen) return;
       const info = describeError(e);
       setError(info.message);
+      // The load failed on the current endpoint — re-probe the chain
+      // (cooldown-gated) and switch if another endpoint is healthy.
+      // The endpoint switch re-runs this effect on the new connection.
+      // No failover when there is no connection yet (startup): the
+      // startup probe already picks a healthy endpoint.
+      if (connection) reportFailure();
       // Toast once per failure episode, or every time the user asked for a refresh.
       if (manual || toastedError.current !== info.message) {
         toastedError.current = info.message;
-        push({
+        toastedErrorId.current = push({
           kind: "error",
           title: "Could not load markets",
           message: `${info.message} Check that the devnet RPC is reachable.`,
